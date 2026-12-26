@@ -1,14 +1,14 @@
 # Luke Powell Ministries app
 
-An app for the daily devotions and the Bible in 2 Years readings on lukepowellministries.com. It has five tabs: Home, Devotions, Music, Sermons and Bible. People can read, watch, listen, search the devotions by theme or series, and get a notification each morning. Sermons are still to come.
+An app for the daily devotions and the Bible in 2 Years readings on lukepowellministries.com. It has five tabs: Home, Devotions, Music, Sermons and Bible. People can read, watch, listen, search the devotions by theme or series, and get a notification each morning.
 
 ## How it works each weekday
 
 1. The blog post goes live at 05:00 (South African time), as it always has.
-2. Soon after, GitHub runs `.github/workflows/daily.yml`, which fetches the new devotion, Bible in 2 Years reading and music, and publishes the app.
+2. Soon after, GitHub runs `.github/workflows/daily.yml`, which fetches the new devotion, Bible in 2 Years reading, music and sermons, and publishes the app.
 3. OneSignal delivers the notification at 06:00.
 
-If a run is late, the next one catches up. Each devotion is announced once. Bible readings and music are never announced. On Saturdays its weekly summary is fetched. On Sundays all the blogs are re-read, so edits and deletions in older posts are picked up too.
+If a run is late, the next one catches up. Each devotion is announced once. Bible readings, music and sermons are never announced. On Saturdays the weekly Bible summary is fetched. On Sundays all the blogs are re-read, so edits and deletions in older posts are picked up too.
 
 ## What is where
 
@@ -19,9 +19,12 @@ If a run is late, the next one catches up. Each devotion is announced once. Bibl
 | `app/data/` | The devotions, written by the import. Don't edit by hand; edit the blog. |
 | `app/data/bible/` | The Bible in 2 Years readings, also written by an import |
 | `app/data/music/` | The music sections, also written by an import |
+| `app/data/sermons/` | The sermons, also written by an import |
 | `tools/import-devotions.ps1` | Fetches devotions. Patreon teasers are left out. |
 | `tools/import-bible.ps1` | Fetches Bible in 2 Years. The week comes from each post's title, for example "Week 10 Wednesday". |
 | `tools/import-music.ps1` | Fetches the music blogs, the solo albums page and the YouTube playlists. The list of sections is at the top. |
+| `tools/import-sermons.ps1` | Fetches Luke's sermons from the church's YouTube channel. The rules for which videos count as his are at the top. |
+| `tools/youtube.ps1` | The YouTube part that the music and sermon imports share |
 | `tools/crossroad-albums.json` | The CrossRoad albums, copied from crossroadband.co.za on 26 December 2026. Edit this by hand when there is a new album. |
 | `tools/blog.ps1` | The part all the imports share |
 | `tools/notify.ps1` | Sends the notification. The time and web address are at the top. |

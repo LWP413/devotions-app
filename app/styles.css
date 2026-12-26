@@ -209,3 +209,20 @@ img.media.crop { object-fit: cover; }
 .topics input { flex: none; width: 1.6rem; height: 1.6rem; margin: 0; accent-color: #1f7a2e; }
 .topics strong, .topics small { display: block; }
 .topics small { color: var(--soft); font-size: .95rem; }
+/* support: the praying hands at the top right of every screen, and the page behind them */
+.top nav { margin-left: auto; }
+.give { display: flex; align-items: center; gap: .4rem; min-height: 2.8rem; padding: .3rem .7rem; margin-right: -.7rem; border-radius: .4rem; color: #fff; text-decoration: none; }
+.give svg { width: 1.6rem; height: 1.6rem; fill: var(--green); }
+.give:hover { background: #262b26; }
+.give[aria-current] { background: var(--green); color: #0d0f0d; font-weight: 700; }
+.give[aria-current] svg { fill: currentColor; }
+@media (max-width: 30rem) { #devNav:not([hidden]) + .give span { position: absolute; left: -999px; } }
+.praying > svg { display: block; width: 4.5rem; height: 4.5rem; fill: var(--green); margin-bottom: 1rem; }
+.praying blockquote { margin: 1.2rem 0; padding-left: 1rem; border-left: 4px solid var(--green); font-size: 1.25rem; }
+.praying cite { display: block; margin-top: .2rem; font-size: 1rem; font-style: normal; color: #a9b3a8; }
+.ways { list-style: none; margin: 1.2rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.ways li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.ways small { display: block; color: var(--soft); font-size: .95rem; line-height: 1.4; }
+.ways .btn { flex: 0 0 8.5rem; padding-inline: .6rem; }
+.brand { white-space: nowrap; }
+@media (max-width: 24rem) { .top { gap: .4rem; } .top nav { gap: 0; } .top nav a { padding-inline: .55rem; } #devNav:not([hidden]) + .give { padding-inline: .5rem; margin-right: -.5rem; } }

@@ -21,6 +21,7 @@ If a run is late, the next one catches up. Each item is announced once, and only
 | `app/data/music/` | The music sections, also written by an import |
 | `app/data/sermons/` | The sermons, also written by an import |
 | `app/data/books/index.json` | The books, copied from the website on 26 December 2026. Edit this by hand when there is a new book. |
+| `supportScreen` in `app/app.js` | The Support page. Bank details stay on the website, so there is only one copy to keep right. |
 | `tools/import-devotions.ps1` | Fetches devotions. Patreon teasers are left out. |
 | `tools/import-bible.ps1` | Fetches Bible in 2 Years. The week comes from each post's title, for example "Week 10 Wednesday". |
 | `tools/import-music.ps1` | Fetches the music blogs, the solo albums page and the YouTube playlists. The list of sections is at the top. |

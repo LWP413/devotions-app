@@ -28,6 +28,7 @@ const img = (d, width) => !d.image ? ''
 const normal = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const ICON = {
+  pray: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.500 2.200c-1.100 0-1.900.8-2.100 1.900L8.300 10.300 5 14.700l4.300 4.300 2.200-2.700zM12.500 2.200c1.100 0 1.900.8 2.100 1.900l1.100 6.200 3.300 4.400-4.300 4.300-2.200-2.700zM4.100 15.700l4.300 4.300-2.200 2.100-4.400-4.300zM19.900 15.700l-4.300 4.300 2.200 2.100 4.400-4.300z"/></svg>',
   read: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5C6 3.6 9 4 11.2 5.5v14C9 18 6 17.600 3 18.500zM21 4.500C18 3.600 15 4 12.800 5.500v14c2.200-1.500 5.200-1.900 8.200-1z"/></svg>',
   watch: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm7 3.500v7l6-3.500z" fill-rule="evenodd"/></svg>',
   listen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg>',
@@ -263,7 +264,7 @@ function devotionScreen(id, mode) {
     </div></section>
     <div class="wrap reading">
       <article><div class="prose" id="prose"><p>Loading…</p></div>
-        <p class="support">These daily devotions are free for you to enjoy. If you are able to support the work Luke does, <a href="https://lukepowellministries.com/support-this-ministry" target="_blank" rel="noopener">you can donate here</a>.</p>
+        <p class="support">These daily devotions are free for you to enjoy. If you are able to support the work Luke does, <a href="#/support">you can donate here</a>.</p>
       </article>
       <aside class="side">
         ${d.themes.length ? `<section class="section"><h2>Themes</h2><ul class="chips">${d.themes.map(n => chip('theme', n, byTheme.get(n))).join('')}</ul></section>` : ''}
@@ -382,7 +383,7 @@ function readingScreen(id, mode) {
           ${after ? `<a class="btn main" href="#/b/${after.id}">Next: ${esc(after.title)}</a>` : ''}
         </nav>
         ${after ? '' : "<p>You're up to date. The next reading will be here once it's published.</p>"}
-        <p class="support">If you're enjoying this programme, please consider supporting Luke <a href="https://lukepowellministries.com/support-this-ministry" target="_blank" rel="noopener">with a prayer, or a donation, here</a>.</p>
+        <p class="support">If you're enjoying this programme, please consider supporting Luke <a href="#/support">with a prayer, or a donation, here</a>.</p>
       </article>
       <aside class="side"><section class="section"><h2 style="margin-bottom:.8rem">Week ${r.week}</h2>${dayList(list.filter(x => x.week === r.week), r)}</section></aside>
     </div>`;
@@ -496,7 +497,7 @@ function musicItemScreen(sectionId, id) {
     </div></section>
     <div class="wrap reading">
       <article><ul class="chips links" id="links" hidden></ul><div class="prose" id="prose"><p>Loading…</p></div>
-        ${s === sermons ? '<p class="support">Preached at the <a href="https://www.cotnboksburg.co.za" target="_blank" rel="noopener">Church of the Nazarene, Boksburg</a>.</p>' : `<p class="support">If you'd like to support Luke's music and ministry, <a href="https://lukepowellministries.com/support-this-ministry" target="_blank" rel="noopener">you can donate here</a>.</p>`}
+        ${s === sermons ? '<p class="support">Preached at the <a href="https://www.cotnboksburg.co.za" target="_blank" rel="noopener">Church of the Nazarene, Boksburg</a>.</p>' : `<p class="support">If you'd like to support Luke's music and ministry, <a href="#/support">you can donate here</a>.</p>`}
       </article>
       <aside class="side">
         ${m.groups.length ? `<section class="section"><h2>Find more in</h2><ul class="chips">${s.groups.filter(g => m.groups.includes(g.name)).map(g => `<li><a href="${sectionUrl(s, g.name)}">${esc(g.name)}<small>${groupItems(s, g).length}</small></a></li>`).join('')}</ul></section>` : ''}
@@ -547,6 +548,34 @@ function bookScreen(id) {
       ${b.reviews.length ? `<section class="section"><h2>What others say</h2>${b.reviews.map(r => `<figure class="review"><blockquote>${r.html}</blockquote><figcaption>${esc(r.by)}</figcaption></figure>`).join('')}</section>` : ''}
     </div>`;
   return b.title;
+}
+
+/* ---------- support ---------- */
+const GIVE = 'https://lukepowellministries.com/support-this-ministry';
+function supportScreen() {
+  const out = (url, text, main) => `<a class="btn ${main ? 'main' : 'plain'}" href="${url}" target="_blank" rel="noopener">${text}</a>`;
+  main.innerHTML = `
+    <section class="lead"><div class="wrap narrow praying">
+      ${ICON.pray}
+      <h1>Support this ministry</h1>
+      <p>Would you consider saying a prayer for Luke, his family or his ministry? This would be much appreciated support!</p>
+      <blockquote>“Brothers and sisters, pray for us.”<cite>1 Thessalonians 5:25</cite></blockquote>
+      <p>Luke would love to receive your prayer, if you're willing to share it.</p>
+      <div class="actions">${out(GIVE + '#block-yui_3_17_2_1_1764252562024_197930', 'Share your prayer', true)}</div>
+    </div></section>
+    <div class="wrap narrow">
+      <h2>Give</h2>
+      <p>Your kind donations help to sustain the teachings and music Luke provides online. Thank you so much for your generosity!</p>
+      <ul class="ways">
+        <li><div><strong>Donate by card</strong><small>Once, or every week, month, quarter or year.</small></div>${out(GIVE + '#block-1ac69f9ea9b7a9d52616', 'Donate')}</li>
+        <li><div><strong>Bank transfer</strong><small>Into a South African bank account.</small></div>${out(GIVE + '#block-d819e90e71b6038446da', 'Bank details')}</li>
+        <li><div><strong>PayPal</strong><small>From anywhere in the world.</small></div>${out('https://paypal.me/lukepowellonline', 'PayPal')}</li>
+        <li><div><strong>Patreon</strong><small>A monthly donation of any amount, with extra devotions each Saturday and access to all Luke's music.</small></div>${out('https://www.patreon.com/lukepowell', 'Patreon')}</li>
+        <li><div><strong>Buy Me a Coffee</strong><small>A nice way to help, for the price of a cup of coffee!</small></div>${out('https://www.buymeacoffee.com/lukepowell', 'Buy a coffee')}</li>
+      </ul>
+      <p class="support">Each button opens a website outside the app. The app itself never asks for payment details.</p>
+    </div>`;
+  return 'Support';
 }
 
 /* ---------- audio player: keeps playing while people move around the app ---------- */
@@ -615,7 +644,7 @@ history.scrollRestoration = 'manual';
 
 // Which bottom tab each screen belongs to.
 const TAB = {
-  '': 'home', notifications: 'home', music: 'music', m: 'music', sermons: 'sermons', s: 'sermons', bible: 'bible', b: 'bible', books: 'books',
+  '': 'home', notifications: 'home', music: 'music', m: 'music', sermons: 'sermons', s: 'sermons', bible: 'bible', b: 'bible', books: 'books', support: 'support',
   devotions: 'devotions', browse: 'devotions', series: 'devotions', theme: 'devotions', d: 'devotions'
 };
 const mark = (el, on) => { if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
@@ -631,6 +660,7 @@ function route() {
   else if (screen === 'm') title = musicItemScreen(a, b);
   else if (screen === 'sermons') title = sermons ? musicSectionScreen('sermons', a, new URLSearchParams(qs).get('q') || '') : sermonsMissing();
   else if (screen === 's') title = musicItemScreen('sermons', a);
+  else if (screen === 'support') title = supportScreen();
   else if (screen === 'books') title = a ? bookScreen(a) : booksScreen();
   else if (screen === 'bible') title = bibleScreen();
   else if (screen === 'b') title = readingScreen(a, b);

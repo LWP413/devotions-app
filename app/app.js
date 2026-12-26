@@ -9,6 +9,7 @@ const byId = new Map();
 const bySeries = new Map();   // name -> devotions, oldest first
 const byTheme = new Map();    // name -> devotions, newest first
 let bible = { image: '', readings: [] };   // Bible in 2 Years, in reading order
+let music = [];               // the sections of the Music page, each with its items, newest first
 
 /* ---------- helpers ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +18,10 @@ const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 const fmt = (iso, opts) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts });
 const longDate = iso => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDate = iso => fmt(iso, { day: 'numeric', month: 'short', year: 'numeric' });
-const img = (d, width) => d.image ? `${esc(d.image)}?format=${width}w` : '';
+const fromYouTube = d => d.image?.includes('i.ytimg.com');
+const img = (d, width) => !d.image ? ''
+  : fromYouTube(d) ? esc(width > 500 ? d.image : d.image.replace('hqdefault', 'mqdefault'))
+  : `${esc(d.image)}?format=${width}w`;
 const normal = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const ICON = {
@@ -45,14 +49,14 @@ function itemHtml(d, { showSeries = true, current = false } = {}) {
 }
 
 // Fills `box` with a list, a page at a time.
-function pagedList(box, items, opts) {
+function pagedList(box, items, opts, html = itemHtml) {
   box.innerHTML = '<ul class="list"></ul>';
   const ul = box.firstChild;
   let shown = 0;
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'more'; btn.textContent = 'Show more';
   const add = () => {
-    ul.insertAdjacentHTML('beforeend', items.slice(shown, shown + PAGE).map(d => itemHtml(d, opts)).join(''));
+    ul.insertAdjacentHTML('beforeend', items.slice(shown, shown + PAGE).map(d => html(d, opts)).join(''));
     shown += PAGE;
     if (shown >= items.length) btn.remove(); else box.append(btn);
   };
@@ -116,8 +120,10 @@ function homeScreen() {
           ${place && place !== latest ? readingItem(place, 'Your place') : ''}
           ${place ? '' : readingItem(bible.readings[0], 'New to this? Start at Week 1', '/start')}
         </ul></section>` : ''}
-      <section class="section"><header><h2>Music and sermons</h2></header>
-        <p class="count">The latest music and the latest sermon will appear here. They are still being added.</p></section>
+      ${latestMusic().length ? `<section class="section"><header><h2>Music</h2><a href="#/music">All music</a></header>
+        <ul class="list">${latestMusic().map(([s, m, label]) => musicItem(s, m, label)).join('')}</ul></section>` : ''}
+      <section class="section"><header><h2>Sermons</h2></header>
+        <p class="count">The latest sermon will appear here. Sermons are still being added.</p></section>
     </div>`;
   return 'Home';
 }
@@ -233,9 +239,10 @@ function notHereYet(id) {
   return 'Loading';
 }
 
-const showVideo = d => {
+const showVideo = (d, list) => {
   audio.pause();
-  $('stage').innerHTML = `<iframe class="media" title="Video: ${esc(d.title)}" src="https://www.youtube.com/embed/${enc(d.video)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  const what = list ? `videoseries?list=${enc(list)}&` : `${enc(d.video)}?`;
+  $('stage').innerHTML = `<iframe class="media" title="Video: ${esc(d.title)}" src="https://www.youtube.com/embed/${what}autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 };
 
 function devotionScreen(id, mode) {
@@ -390,6 +397,118 @@ function readingScreen(id, mode) {
   return r.title;
 }
 
+/* ---------- music ---------- */
+const isAlbum = m => !!m.year;
+const musicCount = l => {
+  const albums = l.filter(isAlbum).length, videos = l.length - albums;
+  return [albums && plural(albums, 'album'), videos && plural(videos, 'video')].filter(Boolean).join(', ');
+};
+const musicWhen = m => isAlbum(m) ? m.year : [m.number && `No. ${m.number}`, shortDate(m.date)].filter(Boolean).join(' · ');
+// Album covers are square, so they are shown whole. YouTube's pictures have black bars, which are cropped off.
+const musicPicture = m => `<img class="media${isAlbum(m) ? '' : ' crop'}" src="${img(m, 1000)}" alt="">`;
+const musicItem = (s, m, label, current) => `<li><a class="item" href="#/m/${s.id}/${m.id}"${current ? ' aria-current="page"' : ''}>
+  ${m.image ? `<img${isAlbum(m) ? ' class="whole"' : ''} src="${img(m, 300)}" alt="" loading="lazy">` : '<span class="blank"></span>'}
+  <span>${label ? `<small>${esc(label)}</small>` : ''}<strong>${esc(m.title)}</strong><small>${label ? esc(s.name) : musicWhen(m)}</small></span></a></li>`;
+
+// The newest song, and the newest worship session, for Home.
+function latestMusic() {
+  const newest = (sections, label) => sections.flatMap(s => s.items.filter(m => !isAlbum(m)).slice(0, 1).map(m => [s, m, label]))
+    .sort((a, b) => a[1].date < b[1].date ? 1 : -1).slice(0, 1);
+  return [...newest(music.filter(s => s.id !== 'encounter'), 'Latest song'), ...newest(music.filter(s => s.id === 'encounter'), 'Latest worship session')];
+}
+
+function musicScreen() {
+  main.innerHTML = `<div class="wrap"><h1>Music</h1>
+    ${music.length ? `<ul class="tiles">${music.map(s => `<li><a class="tile" href="#/music/${s.id}">
+      ${s.items[0] ? `<img class="media${isAlbum(s.items[0]) ? '' : ' crop'}" src="${img(s.items[0], 500)}" alt="">` : ''}
+      <span><strong>${esc(s.name)}</strong><small>${esc(s.about)}</small><small class="tally">${musicCount(s.items)}</small></span></a></li>`).join('')}</ul>`
+      : "<p>The music couldn't load. Check your connection and reopen the app.</p>"}</div>`;
+  return 'Music';
+}
+
+const groupItems = (s, g) => {
+  const l = s.items.filter(m => m.groups.includes(g.name));
+  return g.inOrder ? l.reverse() : l;
+};
+
+function musicSectionScreen(id, groupName, query) {
+  const s = music.find(x => x.id === id), g = groupName && s?.groups.find(x => x.name === groupName);
+  if (!s || (groupName && !g)) return missing();
+  const path = `#/music/${s.id}${g ? '/' + enc(g.name) : ''}`;
+  // Albums come first; everything else is newest first.
+  const items = g ? groupItems(s, g) : [...s.items.filter(isAlbum), ...s.items.filter(m => !isAlbum(m))];
+  main.innerHTML = `<div class="wrap">
+    <a href="#/music">All music</a>
+    <h1 style="margin-top:.5rem">${esc(s.name)}</h1>
+    <p>${esc(s.about)}</p>
+    ${s.items.length > 12 ? `<form class="search" role="search"><input id="q" type="search" autocomplete="off" aria-label="Search ${esc(s.name)}" placeholder="Search by title or theme" value="${esc(query)}"></form>` : ''}
+    ${s.groups.length ? `<ul class="chips row">${[{ name: '' }, ...s.groups].map(x => `<li><a href="#/music/${s.id}${x.name ? '/' + enc(x.name) : ''}"${x.name === (g ? g.name : '') ? ' aria-current="page"' : ''}>${esc(x.name || 'All')}<small>${x.name ? groupItems(s, x).length : s.items.length}</small></a></li>`).join('')}</ul>` : ''}
+    <p class="count" role="status" id="tally"></p>
+    <div id="hits"></div></div>`;
+  const input = $('q');
+  const draw = () => {
+    const words = normal(input?.value || '').split(' ').filter(Boolean);
+    const hits = items.filter(m => words.every(w => m._text.includes(' ' + w)));
+    $('tally').textContent = hits.length ? musicCount(hits) : 'Nothing found. Try a single word.';
+    pagedList($('hits'), hits, null, m => musicItem(s, m));
+  };
+  const on = main.querySelector('.row [aria-current]');
+  if (on) on.closest('ul').scrollLeft = on.offsetLeft - 60;
+  if (input) {
+    input.oninput = () => {
+      const q = input.value.trim();
+      history.replaceState(null, '', path + (q ? `?q=${enc(q)}` : ''));
+      draw();
+    };
+    input.form.onsubmit = e => { e.preventDefault(); input.blur(); };
+  }
+  draw();
+  return s.name;
+}
+
+function musicItemScreen(sectionId, id) {
+  const s = music.find(x => x.id === sectionId), m = s?.items.find(x => x.id === id);
+  if (!m) return notHereYet(id);
+  lastTried = null;
+  // A numbered series is listed in its own order; otherwise show what came out around the same time.
+  const series = s.groups.find(g => g.inOrder && m.groups.includes(g.name));
+  const list = series ? groupItems(s, series) : s.items.filter(x => isAlbum(x) === isAlbum(m));
+  main.innerHTML = `
+    <section class="lead"><div class="wrap split">
+      <div id="stage">${m.image ? musicPicture(m) : ''}</div>
+      <div>
+        <p class="soft">${isAlbum(m) ? `Album, ${m.year}` : longDate(m.date)}</p>
+        <h1>${esc(m.title)}</h1>
+        <p><a href="#/music/${s.id}">${esc(s.name)}</a>${m.number ? `, no. ${m.number}` : ''}</p>
+        <div class="actions">
+          ${m.list ? `<button type="button" class="btn main" id="playAlbum">${ICON.play}Play album</button>` : ''}
+          ${m.video ? `<button type="button" class="btn${m.list ? '' : ' main'}" id="watch">${ICON.watch}Watch</button>` : ''}
+        </div>
+      </div>
+    </div></section>
+    <div class="wrap reading">
+      <article><ul class="chips links" id="links" hidden></ul><div class="prose" id="prose"><p>Loading…</p></div>
+        <p class="support">If you'd like to support Luke's music and ministry, <a href="https://lukepowellministries.com/support-this-ministry" target="_blank" rel="noopener">you can donate here</a>.</p>
+      </article>
+      <aside class="side">
+        ${m.groups.length ? `<section class="section"><h2>Find more in</h2><ul class="chips">${s.groups.filter(g => m.groups.includes(g.name)).map(g => `<li><a href="#/music/${s.id}/${enc(g.name)}">${esc(g.name)}<small>${groupItems(s, g).length}</small></a></li>`).join('')}</ul></section>` : ''}
+        ${list.length > 1 ? `<section class="section"><h2>${series ? 'In this series' : `More from ${esc(s.name)}`}</h2>
+          <ul class="list">${nearby(list, m).map(x => musicItem(s, x, '', x === m)).join('')}</ul>
+          ${list.length > 7 ? `<p><a href="#/music/${s.id}${series ? '/' + enc(series.name) : ''}">See all ${list.length}</a></p>` : ''}</section>` : ''}
+      </aside>
+    </div>`;
+  if (m.list) $('playAlbum').onclick = () => showVideo(m, m.list);
+  if (m.video) $('watch').onclick = () => showVideo(m);
+  fetch(`data/music/posts/${id}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(p => {
+    if (!location.hash.includes(id)) return;
+    // The importer only lets plain text tags through, so this is safe to insert.
+    $('prose').innerHTML = p.html;
+    $('links').innerHTML = p.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a></li>`).join('');
+    $('links').hidden = !p.links.length;
+  }).catch(() => { if (location.hash.includes(id) && $('prose')) $('prose').innerHTML = "<p>The text couldn't load. Check your connection and open this page again.</p>"; });
+  return m.title;
+}
+
 /* ---------- audio player: keeps playing while people move around the app ---------- */
 const audio = $('audio');
 let current = null, seeking = false;
@@ -456,7 +575,7 @@ history.scrollRestoration = 'manual';
 
 // Which bottom tab each screen belongs to.
 const TAB = {
-  '': 'home', notifications: 'home', music: 'music', sermons: 'sermons', bible: 'bible', b: 'bible',
+  '': 'home', notifications: 'home', music: 'music', m: 'music', sermons: 'sermons', bible: 'bible', b: 'bible',
   devotions: 'devotions', browse: 'devotions', series: 'devotions', theme: 'devotions', d: 'devotions'
 };
 const mark = (el, on) => { if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
@@ -468,7 +587,8 @@ function route() {
   let title;
   if (!screen) title = homeScreen();
   else if (screen === 'devotions') title = todayScreen();
-  else if (screen === 'music') title = soonScreen('Music', `Luke's music will have its place here. For now, you can find it on the <a href="https://lukepowellministries.com" target="_blank" rel="noopener">Luke Powell Ministries website</a>.`);
+  else if (screen === 'music') title = a ? musicSectionScreen(a, b, new URLSearchParams(qs).get('q') || '') : musicScreen();
+  else if (screen === 'm') title = musicItemScreen(a, b);
   else if (screen === 'sermons') title = soonScreen('Sermons', "Luke's sermons will have their place here.");
   else if (screen === 'bible') title = bibleScreen();
   else if (screen === 'b') title = readingScreen(a, b);
@@ -491,12 +611,15 @@ function route() {
 
 let loadedAt = 0;
 async function load() {
-  // If the Bible list can't load, the devotions still open.
-  const readings = fetch('data/bible/index.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
+  // If the Bible or music list can't load, the devotions still open.
+  const extra = name => fetch(`data/${name}/index.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
+  const readings = extra('bible'), songs = extra('music');
   const r = await fetch('data/index.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   all = (await r.json()).devotions;
   bible = await readings || bible;
+  music = (await songs)?.sections || music;
+  for (const s of music) for (const m of s.items) m._text = ' ' + normal([m.title, m.excerpt, m.number, ...m.groups].join(' '));
   loadedAt = Date.now();
   byId.clear(); bySeries.clear(); byTheme.clear();
   const push = (map, k, d) => map.has(k) ? map.get(k).push(d) : map.set(k, [d]);
@@ -515,10 +638,10 @@ async function load() {
 // Phones keep apps open for days: look for new devotions when someone comes back to it.
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !loadedAt || Date.now() - loadedAt < 15 * 60000) return;
-  const newest = () => all[0].id + latestReading()?.id;
+  const newest = () => all[0].id + latestReading()?.id + latestMusic().map(x => x[1].id);
   const had = newest();
   try { await load(); } catch { return; }
-  if (newest() !== had && ['#/', '#/devotions', '#/bible'].includes(location.hash || '#/')) route();
+  if (newest() !== had && ['#/', '#/devotions', '#/bible', '#/music'].includes(location.hash || '#/')) route();
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

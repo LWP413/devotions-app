@@ -172,3 +172,21 @@ img.media { object-fit: contain; }
 .place .actions { margin-top: 0; }
 .turn { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 2rem; }
 .turn .btn { flex: 1 1 12rem; }
+
+/* music */
+.tiles { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem; }
+.tile { display: flex; flex-direction: column; height: 100%; background: var(--tint); color: var(--ink); text-decoration: none; border-radius: .5rem; overflow: hidden; }
+.tile span { padding: .8rem 1rem 1rem; }
+.tile strong { display: block; font: 1.4rem/1.2 var(--display); }
+.tile:hover strong { text-decoration: underline; text-decoration-thickness: 2px; }
+.tile small { display: block; margin-top: .3rem; font-size: 1rem; line-height: 1.4; }
+.tile .tally { color: var(--soft); font-size: .95rem; }
+img.media.crop { object-fit: cover; }
+.item img.whole { object-fit: contain; }
+.chips a[aria-current] { background: var(--green); color: #0d0f0d; font-weight: 700; }
+.links { margin-bottom: 1.4rem; }
+/* one line that scrolls sideways on a phone, so the list below stays in view */
+@media (max-width: 52rem) {
+  .chips.row { flex-wrap: nowrap; overflow-x: auto; position: relative; margin-inline: -1.1rem; padding: .3rem 1.1rem .6rem; }
+  .chips.row li { flex: none; }
+}

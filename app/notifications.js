@@ -23,7 +23,8 @@ function connectPush() {
           serviceWorkerPath: 'push/onesignal/OneSignalSDKWorker.js',
           serviceWorkerParam: { scope: '/push/onesignal/' },
           notificationClickHandlerMatch: 'origin',
-          notificationClickHandlerAction: 'navigate'
+          notificationClickHandlerAction: 'navigate',
+          welcomeNotification: { title: 'Notifications are on', message: 'Your next devotion will arrive here in the morning.' }
         });
         settled = true;
         resolve(sdk);

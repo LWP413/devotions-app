@@ -1,0 +1,112 @@
+# Fetches new devotions, puts the app online, then sends the morning notification.
+name: Update app and notify
+
+on:
+  schedule:
+    # Devotions go live at 05:00 in South Africa, Monday to Friday. GitHub can start late or
+    # skip a run, so there are several tries. Extra runs do nothing: each devotion is announced once.
+    - cron: '7 5 * * 1-5'
+      timezone: 'Africa/Johannesburg'
+    - cron: '23 5 * * 1-5'
+      timezone: 'Africa/Johannesburg'
+    - cron: '41 5 * * 1-5'
+      timezone: 'Africa/Johannesburg'
+    - cron: '26 6 * * 1-5'
+      timezone: 'Africa/Johannesburg'
+    - cron: '26 8 * * 1-5'
+      timezone: 'Africa/Johannesburg'
+    # Sunday: re-read the whole blog, to pick up edits and deletions in older devotions.
+    - cron: '43 14 * * 0'
+      timezone: 'Africa/Johannesburg'
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Re-read the whole blog
+        type: boolean
+        default: false
+
+concurrency:
+  group: devotions
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Fetch devotions
+        shell: powershell
+        env:
+          FULL: ${{ github.event.schedule == '43 14 * * 0' || inputs.full }}
+        run: |
+          if ($env:FULL -eq 'true') { ./tools/import-devotions.ps1 -Full } else { ./tools/import-devotions.ps1 }
+      - name: Save new devotions
+        shell: bash
+        run: |
+          git config user.name "devotions-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/data
+          git diff --cached --quiet && exit 0
+          git commit -m "Update devotions"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  publish:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: app
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  notify:
+    needs: publish
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Send the morning notification
+        shell: powershell
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          ONESIGNAL_SEGMENT: ${{ vars.ONESIGNAL_SEGMENT }}
+        run: ./tools/notify.ps1
+      - name: Remember what was sent
+        shell: bash
+        run: |
+          [ -d state ] || exit 0
+          git config user.name "devotions-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state
+          git diff --cached --quiet && exit 0
+          git commit -m "Record notification"
+          git pull --rebase origin main
+          git push origin HEAD:main

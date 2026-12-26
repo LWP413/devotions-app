@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luke Powell Devotions</title>
+<meta name="theme-color" content="#0d0f0d">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Devotions">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#/">Luke Powell <span>Daily Devotions</span></a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="today">Today</a>
+    <a href="#/browse" data-nav="browse">Search</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1"><p class="notice">Loading devotions…</p></main>
+
+<footer class="foot">
+  <a href="#/notifications">Morning notification</a>
+  <a href="https://lukepowellministries.com" target="_blank" rel="noopener">Luke Powell Ministries website</a>
+</footer>
+
+<section class="player" id="player" aria-label="Audio player" hidden>
+  <audio id="audio" preload="metadata"></audio>
+  <a class="player-title" id="playerTitle" href="#/"></a>
+  <div class="player-row">
+    <button type="button" id="back15" aria-label="Back 15 seconds">−15</button>
+    <button type="button" id="toggle" class="round" aria-label="Play"></button>
+    <button type="button" id="fwd15" aria-label="Forward 15 seconds">+15</button>
+    <span class="time" id="now">0:00</span>
+    <input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="Position in audio">
+    <span class="time" id="total">0:00</span>
+    <button type="button" id="closePlayer" aria-label="Close player">✕</button>
+  </div>
+  <p class="player-error" id="playerError" role="status" hidden></p>
+</section>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="notifications.js"></script>
+</body>
+</html>

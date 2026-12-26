@@ -22,8 +22,8 @@ if ($names -notcontains $segment) { Write-Host "::error::There is no segment cal
 if ($Send) {
   $body = ConvertTo-Json @{
     app_id = $appId; target_channel = 'push'; included_segments = @($segment)
-    headings = @{ en = 'Test notification' }; contents = @{ en = 'If you can read this, your morning notifications work.' }
-    url = 'https://devotions.lukepowellministries.com/'
+    headings = @{ en = 'Test notification' }; contents = @{ en = 'If you can read this, your notifications work.' }
+    url = 'https://app.lukepowellministries.com/'
   } -Depth 4
   $reply = Invoke-RestMethod 'https://api.onesignal.com/notifications' -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 60
   if ($reply.id) { Write-Host '::notice::Test notification sent.' }

@@ -11,6 +11,7 @@ const byTheme = new Map();    // name -> devotions, newest first
 let bible = { image: '', readings: [] };   // Bible in 2 Years, in reading order
 let music = [];               // the sections of the Music page, each with its items, newest first
 let books = [];                // kept by hand in data/books/index.json
+let topics = [];               // what people can be notified about
 let sermons = null;           // built like a music section; its groups are the sermon series
 
 /* ---------- helpers ---------- */
@@ -654,7 +655,7 @@ let loadedAt = 0;
 async function load() {
   // If one of the other lists can't load, the devotions still open.
   const extra = name => fetch(`data/${name}/index.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
-  const readings = extra('bible'), songs = extra('music'), preached = extra('sermons'), shelf = extra('books');
+  const readings = extra('bible'), songs = extra('music'), preached = extra('sermons'), shelf = extra('books'), choices = extra('topics');
   const r = await fetch('data/index.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   all = (await r.json()).devotions;
@@ -662,6 +663,7 @@ async function load() {
   music = (await songs)?.sections || music;
   sermons = await preached || sermons;
   books = (await shelf)?.books || books;
+  topics = (await choices)?.topics || topics;
   for (const s of [...music, sermons].filter(Boolean)) for (const m of s.items) m._text = ' ' + normal([m.title, m.excerpt, m.number, ...m.groups].join(' '));
   loadedAt = Date.now();
   byId.clear(); bySeries.clear(); byTheme.clear();

@@ -8,7 +8,7 @@ An app for the daily devotions and the Bible in 2 Years readings on lukepowellmi
 2. Soon after, GitHub runs `.github/workflows/daily.yml`, which fetches the new devotion, Bible in 2 Years reading, music and sermons, and publishes the app.
 3. OneSignal delivers the notification at 06:00.
 
-If a run is late, the next one catches up. Each devotion is announced once. Bible readings, music and sermons are never announced. On Saturdays the weekly Bible summary is fetched. On Sundays all the blogs are re-read, so edits and deletions in older posts are picked up too.
+If a run is late, the next one catches up. Each item is announced once, and only to the people who ticked that topic in the app. Someone who never chose gets the devotions only. New albums and books are announced by adding them to `tools/releases.json`. On Saturdays the weekly Bible summary is fetched. On Sundays all the blogs are re-read, so edits and deletions in older posts are picked up too.
 
 ## What is where
 
@@ -28,18 +28,21 @@ If a run is late, the next one catches up. Each devotion is announced once. Bibl
 | `tools/youtube.ps1` | The YouTube part that the music and sermon imports share |
 | `tools/crossroad-albums.json` | The CrossRoad albums, copied from crossroadband.co.za on 26 December 2026. Edit this by hand when there is a new album. |
 | `tools/blog.ps1` | The part all the imports share |
-| `tools/notify.ps1` | Sends the notification. The time and web address are at the top. |
+| `app/data/topics/index.json` | What people can be notified about. Read the note in it before changing anything. |
+| `tools/notify.ps1` | Sends the notifications. The time and web address are at the top. |
+| `tools/releases.json` | New albums and books to announce |
+| `state/` | What has been announced, so nothing is sent twice |
 | `tools/serve.ps1` | Shows the app on this computer at http://localhost:8123 |
 
 Each person's place in Bible in 2 Years is kept on their own device, for this web address only.
 
 ## Setting it up
 
-1. **GitHub:** a public repository holding this folder. In Settings > Pages, set Source to *GitHub Actions* and the custom domain to `devotions.lukepowellministries.com`.
-2. **Domain:** a CNAME record named `devotions` pointing to `<github-username>.github.io`. Once GitHub has checked it, turn on *Enforce HTTPS*.
-3. **OneSignal:** a Web app using *Custom Code*, with the site URL `https://devotions.lukepowellministries.com`. Put its App ID in `app/config.js`.
+1. **GitHub:** a public repository holding this folder. In Settings > Pages, set Source to *GitHub Actions* and the custom domain to `app.lukepowellministries.com`.
+2. **Domain:** a CNAME record named `app` pointing to `<github-username>.github.io`. Once GitHub has checked it, turn on *Enforce HTTPS*.
+3. **OneSignal:** a Web app using *Custom Code*, with the site URL `https://app.lukepowellministries.com`. Put its App ID in `app/config.js`.
 4. **Secret:** in GitHub, Settings > Secrets and variables > Actions, add `ONESIGNAL_API_KEY`. Never put this key in a file.
-5. If the OneSignal segment that contains everyone isn't called *Total Users*, add a variable named `ONESIGNAL_SEGMENT` with its name on the same GitHub page.
+5. If the OneSignal segment that contains everyone isn't called *Total Users*, the test workflow needs a variable named `ONESIGNAL_SEGMENT` with its name on the same GitHub page.
 6. **YouTube:** without a key, only 15 videos of each playlist can be read. Add a YouTube Data API v3 key as a secret named `YOUTUBE_API_KEY` in the same place as the OneSignal one. On this computer, save it as `youtube-key.txt` in Documents.
 
 Notification sign-ups belong to the web address, so changing the address later means everyone has to sign up again.

@@ -1,5 +1,5 @@
 # Imports the Bible in 2 Years readings from the Squarespace blog into app\data\bible.
-# Kept apart from the devotions, so the morning notification only ever announces devotions.
+# Kept apart from the devotions, because people choose notifications for each separately.
 #
 #   import-bible.ps1          fetches only what is new since the last run
 #   import-bible.ps1 -Full    rebuilds everything, picking up edits and deletions

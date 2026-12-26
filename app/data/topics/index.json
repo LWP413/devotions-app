@@ -1,0 +1,16 @@
+{
+  "note": "What people can be notified about. OneSignal allows six tags per person, so three topics share a tag: bit is 1, 2 or 4. Never change the tag or bit of a topic once the app is live, or people's choices will be mixed up. A new topic takes the next free place.",
+  "topics": [
+    { "id": "devotions", "tag": "t1", "bit": 1, "name": "Daily devotions", "when": "Monday to Friday mornings" },
+    { "id": "bible", "tag": "t1", "bit": 2, "name": "Bible in 2 Years", "when": "Monday to Saturday mornings" },
+    { "id": "sermons", "tag": "t1", "bit": 4, "name": "Sermons", "when": "Most Sundays, in the afternoon", "heading": "New sermon" },
+    { "id": "encounter", "tag": "t2", "bit": 1, "name": "In His Presence", "when": "Most Sunday mornings" },
+    { "id": "hymns", "tag": "t2", "bit": 2, "name": "Friday Classic Hymns", "when": "Friday mornings, when there's a new one" },
+    { "id": "canaan", "tag": "t2", "bit": 4, "name": "Canaan Melodies", "when": "Friday mornings, when there's a new one" },
+    { "id": "wesley", "tag": "t3", "bit": 1, "name": "Wesley's Hidden Gems", "when": "Friday mornings, when there's a new one" },
+    { "id": "songs", "tag": "t3", "bit": 2, "name": "Solo Songs", "when": "Now and then", "heading": "New song" },
+    { "id": "piano", "tag": "t3", "bit": 4, "name": "Gentle Piano", "when": "Now and then" },
+    { "id": "crossroad", "tag": "t4", "bit": 1, "name": "CrossRoad", "when": "Now and then" },
+    { "id": "releases", "tag": "t4", "bit": 2, "name": "New albums and books", "when": "Now and then" }
+  ]
+}

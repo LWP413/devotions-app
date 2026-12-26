@@ -1,4 +1,4 @@
-# Fetches new devotions, puts the app online, then sends the morning notification.
+# Fetches new devotions, puts the app online, then sends the notifications.
 name: Update app and notify
 
 on:
@@ -15,12 +15,19 @@ on:
       timezone: 'Africa/Johannesburg'
     - cron: '26 8 * * 1-5'
       timezone: 'Africa/Johannesburg'
-    # Saturday: the weekly summary of Bible in 2 Years. No notification goes out.
+    # Saturday: the weekly summary of Bible in 2 Years.
     - cron: '23 5 * * 6'
       timezone: 'Africa/Johannesburg'
     - cron: '26 8 * * 6'
       timezone: 'Africa/Johannesburg'
-    # Sunday: re-read all the blogs, to pick up edits and deletions in older posts.
+    # Sunday morning: In His Presence. Afternoon: the sermon.
+    - cron: '23 5 * * 0'
+      timezone: 'Africa/Johannesburg'
+    - cron: '26 8 * * 0'
+      timezone: 'Africa/Johannesburg'
+    - cron: '33 17 * * 0'
+      timezone: 'Africa/Johannesburg'
+    # Sunday afternoon also re-reads all the blogs, to pick up edits and deletions in older posts.
     - cron: '43 14 * * 0'
       timezone: 'Africa/Johannesburg'
   push:
@@ -123,13 +130,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
-      - name: Send the morning notification
+      - name: Send the notifications
         shell: powershell
         env:
           ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
-          ONESIGNAL_SEGMENT: ${{ vars.ONESIGNAL_SEGMENT }}
         run: ./tools/notify.ps1
       - name: Remember what was sent
+        if: always()   # even when one of them failed, so the others aren't sent twice
         shell: bash
         run: |
           [ -d state ] || exit 0

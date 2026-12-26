@@ -39,7 +39,9 @@ $NotSeries = $NotLuke + $English + @(
 $OtherNames = '\b(Rev|Ps|Pastor|Dr|Ds)\b\.?\s+(?!Luke\b)[A-Z]|Gavin Towsen|Richard Pratt|Dave Mendes|Ronel Stapelberg|Ed Hofmeyr|Ronald Miller|Tedder'
 $OtherInText = '\b[Ss]ermon by (?!.{0,12}Luke)|\b([Ll]ocal|[Gg]uest) preacher [A-Z]'
 # Any other video to leave out: the 11 characters after watch?v= in its address.
-$LeaveOut = @()
+$LeaveOut = @(
+  'mrkI0cqgduU'   # Taking the Plunge, 30 April 2023
+)
 $Clip = '#[A-Za-z]{3,}'
 # Lines that repeat under almost every video. The app shows one link to the church instead.
 $Repeated = '(Our website|Luke.s daily devos|More about our church)\s*:|^\W*Subscribe\b'

@@ -10,6 +10,7 @@ const bySeries = new Map();   // name -> devotions, oldest first
 const byTheme = new Map();    // name -> devotions, newest first
 let bible = { image: '', readings: [] };   // Bible in 2 Years, in reading order
 let music = [];               // the sections of the Music page, each with its items, newest first
+let books = [];                // kept by hand in data/books/index.json
 let sermons = null;           // built like a music section; its groups are the sermon series
 
 /* ---------- helpers ---------- */
@@ -515,6 +516,38 @@ function musicItemScreen(sectionId, id) {
   return m.title;
 }
 
+/* ---------- books ---------- */
+function booksScreen() {
+  main.innerHTML = `<div class="wrap"><h1>Books</h1>
+    ${books.length ? `<p>Devotional books by Luke. You can get your copy on his website.</p>
+      <ul class="tiles">${books.map(b => `<li><a class="tile book" href="#/books/${b.id}"><img src="${img(b, 500)}" alt="">
+      <span><strong>${esc(b.title)}</strong><small>${esc(b.about)}</small></span></a></li>`).join('')}</ul>`
+      : "<p>The books couldn't load. Check your connection and reopen the app.</p>"}</div>`;
+  return 'Books';
+}
+
+function bookScreen(id) {
+  const b = books.find(x => x.id === id);
+  if (!b) return missing();
+  const devotions = bySeries.get(b.series) || [];
+  main.innerHTML = `
+    <section class="lead"><div class="wrap split">
+      <img class="cover" src="${img(b, 750)}" alt="Cover of ${esc(b.title)}">
+      <div>
+        <p><a href="#/books">All books</a></p>
+        <h1>${esc(b.title)}</h1>
+        <p>${esc(b.about)}</p>
+        <div class="actions">${b.links.map((l, i) => `<a class="btn${i ? '' : ' main'}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>
+      </div>
+    </div></section>
+    <div class="wrap narrow">
+      <div class="prose">${b.html}</div>
+      ${devotions.length ? `<section class="section"><h2>Read some now</h2><p><a href="#/series/${enc(b.series)}">${plural(devotions.length, 'devotion')} called ${esc(b.series)}</a> are here in the app.</p></section>` : ''}
+      ${b.reviews.length ? `<section class="section"><h2>What others say</h2>${b.reviews.map(r => `<figure class="review"><blockquote>${r.html}</blockquote><figcaption>${esc(r.by)}</figcaption></figure>`).join('')}</section>` : ''}
+    </div>`;
+  return b.title;
+}
+
 /* ---------- audio player: keeps playing while people move around the app ---------- */
 const audio = $('audio');
 let current = null, seeking = false;
@@ -581,7 +614,7 @@ history.scrollRestoration = 'manual';
 
 // Which bottom tab each screen belongs to.
 const TAB = {
-  '': 'home', notifications: 'home', music: 'music', m: 'music', sermons: 'sermons', s: 'sermons', bible: 'bible', b: 'bible',
+  '': 'home', notifications: 'home', music: 'music', m: 'music', sermons: 'sermons', s: 'sermons', bible: 'bible', b: 'bible', books: 'books',
   devotions: 'devotions', browse: 'devotions', series: 'devotions', theme: 'devotions', d: 'devotions'
 };
 const mark = (el, on) => { if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
@@ -597,6 +630,7 @@ function route() {
   else if (screen === 'm') title = musicItemScreen(a, b);
   else if (screen === 'sermons') title = sermons ? musicSectionScreen('sermons', a, new URLSearchParams(qs).get('q') || '') : sermonsMissing();
   else if (screen === 's') title = musicItemScreen('sermons', a);
+  else if (screen === 'books') title = a ? bookScreen(a) : booksScreen();
   else if (screen === 'bible') title = bibleScreen();
   else if (screen === 'b') title = readingScreen(a, b);
   else if (screen === 'browse') title = browseScreen(a, new URLSearchParams(qs).get('q') || '');
@@ -618,15 +652,16 @@ function route() {
 
 let loadedAt = 0;
 async function load() {
-  // If the Bible, music or sermon list can't load, the devotions still open.
+  // If one of the other lists can't load, the devotions still open.
   const extra = name => fetch(`data/${name}/index.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
-  const readings = extra('bible'), songs = extra('music'), preached = extra('sermons');
+  const readings = extra('bible'), songs = extra('music'), preached = extra('sermons'), shelf = extra('books');
   const r = await fetch('data/index.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   all = (await r.json()).devotions;
   bible = await readings || bible;
   music = (await songs)?.sections || music;
   sermons = await preached || sermons;
+  books = (await shelf)?.books || books;
   for (const s of [...music, sermons].filter(Boolean)) for (const m of s.items) m._text = ' ' + normal([m.title, m.excerpt, m.number, ...m.groups].join(' '));
   loadedAt = Date.now();
   byId.clear(); bySeries.clear(); byTheme.clear();

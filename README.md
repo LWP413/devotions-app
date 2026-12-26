@@ -1,6 +1,6 @@
 # Luke Powell Ministries app
 
-An app for the daily devotions and the Bible in 2 Years readings on lukepowellministries.com. It has five tabs: Home, Devotions, Music, Sermons and Bible. People can read, watch, listen, search the devotions by theme or series, and get a notification each morning.
+An app for the daily devotions and the Bible in 2 Years readings on lukepowellministries.com. It has six tabs: Home, Devotions, Music, Sermons, Bible and Books. People can read, watch, listen, search the devotions by theme or series, and get a notification each morning.
 
 ## How it works each weekday
 
@@ -20,6 +20,7 @@ If a run is late, the next one catches up. Each devotion is announced once. Bibl
 | `app/data/bible/` | The Bible in 2 Years readings, also written by an import |
 | `app/data/music/` | The music sections, also written by an import |
 | `app/data/sermons/` | The sermons, also written by an import |
+| `app/data/books/index.json` | The books, copied from the website on 26 December 2026. Edit this by hand when there is a new book. |
 | `tools/import-devotions.ps1` | Fetches devotions. Patreon teasers are left out. |
 | `tools/import-bible.ps1` | Fetches Bible in 2 Years. The week comes from each post's title, for example "Week 10 Wednesday". |
 | `tools/import-music.ps1` | Fetches the music blogs, the solo albums page and the YouTube playlists. The list of sections is at the top. |

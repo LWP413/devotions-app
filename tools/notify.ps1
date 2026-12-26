@@ -64,7 +64,7 @@ if (-not $appId) { 'Notifications are not set up yet: add the OneSignal App ID t
 if (-not $env:ONESIGNAL_API_KEY) { throw 'The ONESIGNAL_API_KEY secret is missing in GitHub.' }
 
 $reply = Invoke-RestMethod 'https://api.onesignal.com/notifications' -Method Post -TimeoutSec 60 `
-  -Headers @{ Authorization = "Key $env:ONESIGNAL_API_KEY" } `
+  -Headers @{ Authorization = "Key $($env:ONESIGNAL_API_KEY.Trim())" } `
   -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
 
 if (-not $reply.id) {

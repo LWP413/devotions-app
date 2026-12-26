@@ -1,0 +1,31 @@
+# Checks the notification setup. Only sends something when started by hand with "send" ticked.
+name: Test notification
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/test-notification.ps1]
+  workflow_dispatch:
+    inputs:
+      send:
+        description: Send a test to everyone signed up
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check, and send if asked
+        shell: powershell
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          ONESIGNAL_SEGMENT: ${{ vars.ONESIGNAL_SEGMENT }}
+          SEND: ${{ inputs.send }}
+        run: |
+          if ($env:SEND -eq 'true') { ./tools/test-notification.ps1 -Send } else { ./tools/test-notification.ps1 }

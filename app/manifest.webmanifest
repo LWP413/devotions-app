@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Luke Powell Devotions",
-  "short_name": "Devotions",
-  "description": "Read, watch or listen to Luke Powell's daily devotions.",
+  "name": "Luke Powell Ministries",
+  "short_name": "Luke Powell",
+  "description": "Daily devotions and Bible in 2 Years from Luke Powell.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

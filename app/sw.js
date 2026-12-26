@@ -1,6 +1,6 @@
 // Lets the app open on a weak or missing connection, using the last copy it saw.
 // Notifications are handled separately by push/onesignal/OneSignalSDKWorker.js.
-const CACHE = 'devotions-v1';
+const CACHE = 'devotions-v2';
 const SHELL = ['./', 'styles.css', 'config.js', 'app.js', 'notifications.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const SLOW = 4000; // ms to wait for the network before showing the saved copy
 

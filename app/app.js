@@ -8,6 +8,7 @@ let all = [];                 // every devotion, newest first
 const byId = new Map();
 const bySeries = new Map();   // name -> devotions, oldest first
 const byTheme = new Map();    // name -> devotions, newest first
+let bible = { image: '', readings: [] };   // Bible in 2 Years, in reading order
 
 /* ---------- helpers ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,16 +84,12 @@ const matchNames = (map, query) => {
 const chip = (kind, name, list) => `<li><a href="#/${kind}/${enc(name)}">${esc(name)}<small>${list.length}</small></a></li>`;
 
 /* ---------- screens ---------- */
-function todayScreen() {
-  const d = all[0];
+// The newest devotion, at the top of both Home and Devotions.
+function leadHtml(d) {
   const n = new Date();
   const localDay = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   const isToday = d.date.slice(0, 10) === localDay;
-  const series = seriesOf(d);
-  const inSeries = (bySeries.get(series) || []).filter(x => x !== d).reverse();
-  const recent = all.slice(1).filter(x => !inSeries.includes(x)).slice(0, 8);
-  const top = [...byTheme].sort((a, b) => b[1].length - a[1].length).slice(0, 12);
-  main.innerHTML = `
+  return `
     <section class="lead"><div class="wrap split">
       <a href="#/d/${d.id}" tabindex="-1" aria-hidden="true"><img class="media" src="${img(d, 1000)}" alt=""></a>
       <div>
@@ -105,7 +102,38 @@ function todayScreen() {
           ${d.audio ? `<button type="button" class="btn" data-listen="${d.id}">${ICON.listen}Listen</button>` : ''}
         </div>
       </div>
-    </div></section>
+    </div></section>`;
+}
+
+function homeScreen() {
+  const latest = latestReading(), place = getPlace();
+  main.innerHTML = `${leadHtml(all[0])}
+    <div class="wrap">
+      ${notifyCard()}
+      ${latest ? `<section class="section"><header><h2>Bible in 2 Years</h2><a href="#/bible">All weeks</a></header>
+        <ul class="list">
+          ${readingItem(latest, `Latest reading, ${fmt(latest.date, { weekday: 'long', day: 'numeric', month: 'long' })}`)}
+          ${place && place !== latest ? readingItem(place, 'Your place') : ''}
+          ${place ? '' : readingItem(bible.readings[0], 'New to this? Start at Week 1', '/start')}
+        </ul></section>` : ''}
+      <section class="section"><header><h2>Music and sermons</h2></header>
+        <p class="count">The latest music and the latest sermon will appear here. They are still being added.</p></section>
+    </div>`;
+  return 'Home';
+}
+
+function soonScreen(title, text) {
+  main.innerHTML = `<div class="wrap narrow"><h1>${title}</h1><p><strong>Coming soon.</strong> ${text}</p></div>`;
+  return title;
+}
+
+function todayScreen() {
+  const d = all[0];
+  const series = seriesOf(d);
+  const inSeries = (bySeries.get(series) || []).filter(x => x !== d).reverse();
+  const recent = all.slice(1).filter(x => !inSeries.includes(x)).slice(0, 8);
+  const top = [...byTheme].sort((a, b) => b[1].length - a[1].length).slice(0, 12);
+  main.innerHTML = `${leadHtml(d)}
     <div class="wrap">
       ${notifyCard()}
       ${inSeries.length ? `<section class="section"><header><h2>More from ${esc(series)}</h2></header>
@@ -191,7 +219,7 @@ function groupScreen(kind, name) {
 }
 
 function missing() {
-  main.innerHTML = '<div class="wrap"><h1>We couldn\'t find that page</h1><p><a href="#/">Go to the latest devotion</a> or <a href="#/browse">search all devotions</a>.</p></div>';
+  main.innerHTML = '<div class="wrap"><h1>We couldn\'t find that page</h1><p><a href="#/devotions">Go to the latest devotion</a> or <a href="#/browse">search all devotions</a>.</p></div>';
   return 'Not found';
 }
 
@@ -200,7 +228,7 @@ let lastTried = null;
 function notHereYet(id) {
   if (lastTried === id) { lastTried = null; return missing(); }
   lastTried = id;
-  main.innerHTML = '<p class="notice">Loading the devotion…</p>';
+  main.innerHTML = '<p class="notice">Loading…</p>';
   load().then(route, () => { lastTried = null; missing(); });
   return 'Loading';
 }
@@ -256,6 +284,112 @@ const nearby = (list, d) => {
   return list.slice(start, start + 7);
 };
 
+/* ---------- Bible in 2 Years ---------- */
+const latestReading = () => bible.readings.reduce((a, b) => !a || b.date > a.date ? b : a, null);
+const passageLine = r => r.passages.map(esc).join(' · ');
+const openWeeks = new Set();   // weeks someone has unfolded, so they are still open when they come back
+
+// Each person's place is kept on their own device. The title is a second way to find it if a post is replaced.
+function getPlace() {
+  try {
+    const p = JSON.parse(localStorage.getItem('bible-place'));
+    return p && (bible.readings.find(r => r.id === p.id) || bible.readings.find(r => r.title === p.title)) || null;
+  } catch { return null; }
+}
+function setPlace(r) {
+  try { localStorage.setItem('bible-place', JSON.stringify({ id: r.id, title: r.title })); } catch { /* storage is blocked: carry on without it */ }
+}
+// Reading on moves the place along. Looking back, or jumping to another week, leaves it where it is.
+function followPlace(r) {
+  const place = getPlace();
+  if (!place) return setPlace(r);
+  const step = bible.readings.indexOf(r) - bible.readings.indexOf(place);
+  if (step === 1 || (step > 0 && r.week === place.week)) setPlace(r);
+}
+
+const readingItem = (r, label, end = '') => `<li><a class="item" href="#/b/${r.id}${end}">
+  ${bible.image ? `<img src="${img(bible, 300)}" alt="" loading="lazy">` : '<span class="blank"></span>'}
+  <span><small>${esc(label)}</small><strong>${esc(r.title)}</strong><small>${passageLine(r)}</small></span></a></li>`;
+
+function dayList(list, shown) {
+  const place = getPlace();
+  return `<ul class="days">${list.map(r => `<li><a class="day" href="#/b/${r.id}"${r === shown ? ' aria-current="page"' : ''}>
+    <strong>${esc(r.title.replace(/^Week \d+\s+/, ''))}</strong>${r === place ? '<span class="here">Your place</span>' : ''}
+    <small>${passageLine(r)}</small></a></li>`).join('')}</ul>`;
+}
+
+function bibleScreen() {
+  const list = bible.readings, latest = latestReading(), place = getPlace();
+  if (!latest) {
+    main.innerHTML = '<div class="wrap"><h1>Bible in 2 Years</h1><p>The readings couldn\'t load. Check your connection and reopen the app.</p></div>';
+    return 'Bible in 2 Years';
+  }
+  const weeks = new Map();
+  for (const r of list) weeks.set(r.week, [...(weeks.get(r.week) || []), r]);
+  const books = l => [...new Set(l.flatMap(r => r.day < 6 ? r.passages : []).map(p => p.replace(/[\s\d:,–-]+$/, '').replace(/^Psalm$/, 'Psalms')))].join(', ');
+  main.innerHTML = `
+    <section class="lead"><div class="wrap split">
+      ${bible.image ? `<img class="media" src="${img(bible, 1000)}" alt="">` : ''}
+      <div>
+        <h1>Bible in 2 Years</h1>
+        <p>${place ? `Your place is <strong>${esc(place.title)}</strong>.` : 'Three short readings a day, Monday to Friday, with the weekend to catch up. Start whenever you like.'}</p>
+        <div class="actions">
+          ${place ? `<a class="btn main" href="#/b/${place.id}">${ICON.read}Continue reading</a>`
+            : `<a class="btn main" href="#/b/${list[0].id}/start">Start at Week 1</a>`}
+          ${place === latest ? '' : `<a class="btn" href="#/b/${latest.id}">Latest reading</a>`}
+        </div>
+      </div>
+    </div></section>
+    <div class="wrap">
+      <h2 style="margin-bottom:.8rem">All weeks</h2>
+      <ul class="weeks">${[...weeks].map(([n, l]) => `<li><details data-week="${n}"${openWeeks.has(n) || place?.week === n ? ' open' : ''}>
+        <summary><strong>Week ${n}</strong>${place?.week === n ? '<span class="here">Your place</span>' : ''}<small>${esc(books(l))}</small></summary>
+        ${dayList(l)}</details></li>`).join('')}</ul>
+    </div>`;
+  for (const el of main.querySelectorAll('details')) {
+    el.ontoggle = () => { openWeeks[el.open ? 'add' : 'delete'](+el.dataset.week); };
+  }
+  return 'Bible in 2 Years';
+}
+
+function readingScreen(id, mode) {
+  const list = bible.readings, at = list.findIndex(r => r.id === id), r = list[at];
+  if (!r) return notHereYet(id);
+  lastTried = null;
+  if (mode === 'start') {
+    setPlace(r);
+    history.replaceState(null, '', `#/b/${id}`);
+  } else followPlace(r);
+  const place = getPlace(), before = list[at - 1], after = list[at + 1];
+  main.innerHTML = `
+    <section class="lead"><div class="wrap">
+      <p class="soft"><a href="#/bible">Bible in 2 Years</a></p>
+      <h1>${esc(r.title)}</h1>
+      ${r.passages.length ? `<ul class="passages">${r.passages.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+    </div></section>
+    <div class="wrap reading">
+      <article>
+        ${place && place !== r ? `<div class="card place" id="placeCard"><p>Your place is still <a href="#/b/${place.id}">${esc(place.title)}</a>.</p>
+          <div class="actions"><button type="button" class="btn plain" id="moveHere">Move my place here</button></div></div>` : ''}
+        <div class="prose" id="prose"><p>Loading…</p></div>
+        <nav class="turn" aria-label="Other readings">
+          ${before ? `<a class="btn plain" href="#/b/${before.id}">Back: ${esc(before.title)}</a>` : ''}
+          ${after ? `<a class="btn main" href="#/b/${after.id}">Next: ${esc(after.title)}</a>` : ''}
+        </nav>
+        ${after ? '' : "<p>You're up to date. The next reading will be here once it's published.</p>"}
+        <p class="support">If you're enjoying this programme, please consider supporting Luke <a href="https://lukepowellministries.com/support-this-ministry" target="_blank" rel="noopener">with a prayer, or a donation, here</a>.</p>
+      </article>
+      <aside class="side"><section class="section"><h2 style="margin-bottom:.8rem">Week ${r.week}</h2>${dayList(list.filter(x => x.week === r.week), r)}</section></aside>
+    </div>`;
+  if ($('moveHere')) $('moveHere').onclick = () => { setPlace(r); $('placeCard').innerHTML = `<p role="status">Your place is now ${esc(r.title)}.</p>`; main.focus({ preventScroll: true }); };
+  fetch(`data/bible/posts/${id}.json`).then(x => { if (!x.ok) throw 0; return x.json(); }).then(p => {
+    if (!location.hash.includes(id)) return;
+    // The importer only lets plain text tags through, so this is safe to insert.
+    $('prose').innerHTML = p.html || `<p>This reading has no written text here. <a href="${esc(p.url)}" target="_blank" rel="noopener">Open it on the website</a>.</p>`;
+  }).catch(() => { if (location.hash.includes(id) && $('prose')) $('prose').innerHTML = "<p>The text couldn't load. Check your connection and open this reading again.</p>"; });
+  return r.title;
+}
+
 /* ---------- audio player: keeps playing while people move around the app ---------- */
 const audio = $('audio');
 let current = null, seeking = false;
@@ -309,27 +443,46 @@ document.addEventListener('click', e => {
 /* ---------- moving between screens ---------- */
 const scrolls = new Map();
 let shownHash = null, followedLink = false;
-document.addEventListener('click', e => { if (e.target.closest('a[href^="#/"]')) { followedLink = true; scrolls.set(shownHash, scrollY); } });
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#/"]');
+  if (!a) return;
+  // Tapping the tab you are already on goes back to the top.
+  if (a.hash === (location.hash || '#/')) { scrollTo(0, 0); return; }
+  followedLink = true; scrolls.set(shownHash, scrollY);
+});
 $('skip').onclick = e => { e.preventDefault(); main.focus(); };
 addEventListener('scroll', () => { if (shownHash !== null && shownHash === location.hash) scrolls.set(shownHash, scrollY); }, { passive: true });
 history.scrollRestoration = 'manual';
+
+// Which bottom tab each screen belongs to.
+const TAB = {
+  '': 'home', notifications: 'home', music: 'music', sermons: 'sermons', bible: 'bible', b: 'bible',
+  devotions: 'devotions', browse: 'devotions', series: 'devotions', theme: 'devotions', d: 'devotions'
+};
+const mark = (el, on) => { if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
 
 function route() {
   const hash = location.hash;
   const [path, qs] = (hash || '#/').slice(2).split('?');
   const [screen, a, b] = path.split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } });
   let title;
-  if (!screen) title = todayScreen();
+  if (!screen) title = homeScreen();
+  else if (screen === 'devotions') title = todayScreen();
+  else if (screen === 'music') title = soonScreen('Music', `Luke's music will have its place here. For now, you can find it on the <a href="https://lukepowellministries.com" target="_blank" rel="noopener">Luke Powell Ministries website</a>.`);
+  else if (screen === 'sermons') title = soonScreen('Sermons', "Luke's sermons will have their place here.");
+  else if (screen === 'bible') title = bibleScreen();
+  else if (screen === 'b') title = readingScreen(a, b);
   else if (screen === 'browse') title = browseScreen(a, new URLSearchParams(qs).get('q') || '');
   else if (screen === 'series' || screen === 'theme') title = groupScreen(screen, a);
   else if (screen === 'notifications') title = notificationsScreen();
   else if (screen === 'd') title = devotionScreen(a, b);
   else title = missing();
-  document.title = `${title} | Luke Powell Devotions`;
-  for (const l of document.querySelectorAll('[data-nav]')) {
-    const on = l.dataset.nav === (!screen ? 'today' : ['browse', 'series', 'theme'].includes(screen) ? 'browse' : '');
-    if (on) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current');
-  }
+  document.title = `${title} | Luke Powell Ministries`;
+  const tab = TAB[screen];
+  for (const l of document.querySelectorAll('[data-tab]')) mark(l, l.dataset.tab === tab);
+  $('devNav').hidden = tab !== 'devotions';
+  const sub = screen === 'devotions' ? 'today' : ['browse', 'series', 'theme'].includes(screen) ? 'browse' : '';
+  for (const l of document.querySelectorAll('[data-nav]')) mark(l, l.dataset.nav === sub);
   const goBack = !followedLink && shownHash !== null;
   scrollTo(0, goBack ? scrolls.get(hash) || 0 : 0);
   if (shownHash !== null) main.focus({ preventScroll: true });
@@ -338,9 +491,12 @@ function route() {
 
 let loadedAt = 0;
 async function load() {
+  // If the Bible list can't load, the devotions still open.
+  const readings = fetch('data/bible/index.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
   const r = await fetch('data/index.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   all = (await r.json()).devotions;
+  bible = await readings || bible;
   loadedAt = Date.now();
   byId.clear(); bySeries.clear(); byTheme.clear();
   const push = (map, k, d) => map.has(k) ? map.get(k).push(d) : map.set(k, [d]);
@@ -359,9 +515,10 @@ async function load() {
 // Phones keep apps open for days: look for new devotions when someone comes back to it.
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !loadedAt || Date.now() - loadedAt < 15 * 60000) return;
-  const newest = all[0].id;
+  const newest = () => all[0].id + latestReading()?.id;
+  const had = newest();
   try { await load(); } catch { return; }
-  if (all[0].id !== newest && (location.hash || '#/') === '#/') route();
+  if (newest() !== had && ['#/', '#/devotions', '#/bible'].includes(location.hash || '#/')) route();
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -370,4 +527,4 @@ addEventListener('DOMContentLoaded', () => load().then(() => {
   paint();
   route();
   addEventListener('hashchange', route);
-}).catch(() => { main.innerHTML = '<p class="notice">The devotions couldn\'t load. Check your connection and reopen the app.</p>'; }));
+}).catch(() => { main.innerHTML = '<p class="notice">The app couldn\'t load. Check your connection and reopen the app.</p>'; }));

@@ -15,7 +15,12 @@ on:
       timezone: 'Africa/Johannesburg'
     - cron: '26 8 * * 1-5'
       timezone: 'Africa/Johannesburg'
-    # Sunday: re-read the whole blog, to pick up edits and deletions in older devotions.
+    # Saturday: the weekly summary of Bible in 2 Years. No notification goes out.
+    - cron: '23 5 * * 6'
+      timezone: 'Africa/Johannesburg'
+    - cron: '26 8 * * 6'
+      timezone: 'Africa/Johannesburg'
+    # Sunday: re-read both blogs, to pick up edits and deletions in older posts.
     - cron: '43 14 * * 0'
       timezone: 'Africa/Johannesburg'
   push:
@@ -50,6 +55,15 @@ jobs:
           FULL: ${{ github.event.schedule == '43 14 * * 0' || inputs.full }}
         run: |
           if ($env:FULL -eq 'true') { ./tools/import-devotions.ps1 -Full } else { ./tools/import-devotions.ps1 }
+      # If this step fails, the devotion must still go out on time, so carry on without it.
+      - name: Fetch Bible in 2 Years
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: powershell
+        env:
+          FULL: ${{ github.event.schedule == '43 14 * * 0' || inputs.full }}
+        run: |
+          if ($env:FULL -eq 'true') { ./tools/import-bible.ps1 -Full } else { ./tools/import-bible.ps1 }
       - name: Save new devotions
         shell: bash
         run: |

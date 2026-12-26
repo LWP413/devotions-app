@@ -52,7 +52,7 @@ const appleSteps = `
       <svg class="share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 11H5v10h14V11h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       in your browser. In some versions it's inside the <strong>•••</strong> menu.</li>
     <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
-    <li>Close your browser and open <strong>Devotions</strong> from your Home Screen.</li>
+    <li>Close your browser and open <strong>Luke Powell</strong> from your Home Screen.</li>
     <li>Tap <strong>Set up notifications</strong> again, and allow them.</li>
   </ol>`;
 
@@ -101,7 +101,7 @@ async function setUpButton() {
     btn.disabled = false;
     btn.textContent = on ? 'Turn off notifications' : 'Turn on notifications';
     status.textContent = on ? "You're all set. We'll notify you when the next devotion arrives."
-      : Notification.permission === 'denied' ? 'Notifications are blocked for this app. Open your phone or browser settings, find Devotions under notifications, and allow them. Then come back here.' : '';
+      : Notification.permission === 'denied' ? 'Notifications are blocked for this app. Open your phone or browser settings, find Luke Powell under notifications, and allow them. Then come back here.' : '';
   };
   btn.onclick = async () => {
     btn.disabled = true;

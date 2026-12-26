@@ -1,14 +1,14 @@
-# Luke Powell Devotions
+# Luke Powell Ministries app
 
-An app for the daily devotions on lukepowellministries.com. People can read, watch, listen, search by theme or series, and get a notification each morning.
+An app for the daily devotions and the Bible in 2 Years readings on lukepowellministries.com. It has five tabs: Home, Devotions, Music, Sermons and Bible. People can read, watch, listen, search the devotions by theme or series, and get a notification each morning. Music and Sermons are still to come.
 
 ## How it works each weekday
 
 1. The blog post goes live at 05:00 (South African time), as it always has.
-2. Soon after, GitHub runs `.github/workflows/daily.yml`, which fetches the new devotion and publishes the app.
+2. Soon after, GitHub runs `.github/workflows/daily.yml`, which fetches the new devotion and Bible in 2 Years reading, and publishes the app.
 3. OneSignal delivers the notification at 06:00.
 
-If a run is late, the next one catches up. Each devotion is announced once. On Sundays the whole blog is re-read, so edits and deletions in older devotions are picked up too.
+If a run is late, the next one catches up. Each devotion is announced once. Bible in 2 Years is never announced. On Saturdays its weekly summary is fetched. On Sundays both blogs are re-read, so edits and deletions in older posts are picked up too.
 
 ## What is where
 
@@ -17,9 +17,14 @@ If a run is late, the next one catches up. Each devotion is announced once. On S
 | `app/` | The app itself. Everything in here is public. |
 | `app/config.js` | The OneSignal App ID |
 | `app/data/` | The devotions, written by the import. Don't edit by hand; edit the blog. |
+| `app/data/bible/` | The Bible in 2 Years readings, also written by an import |
 | `tools/import-devotions.ps1` | Fetches devotions. Patreon teasers are left out. |
+| `tools/import-bible.ps1` | Fetches Bible in 2 Years. The week comes from each post's title, for example "Week 10 Wednesday". |
+| `tools/blog.ps1` | The part both imports share |
 | `tools/notify.ps1` | Sends the notification. The time and web address are at the top. |
 | `tools/serve.ps1` | Shows the app on this computer at http://localhost:8123 |
+
+Each person's place in Bible in 2 Years is kept on their own device, for this web address only.
 
 ## Setting it up
 

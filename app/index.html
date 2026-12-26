@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Luke Powell Devotions</title>
+<title>Luke Powell Ministries</title>
 <meta name="theme-color" content="#0d0f0d">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<meta name="apple-mobile-web-app-title" content="Devotions">
+<meta name="apple-mobile-web-app-title" content="Luke Powell">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap">
@@ -18,14 +18,22 @@
 <body>
 <a class="skip" href="#main" id="skip">Skip to content</a>
 <header class="top">
-  <a class="brand" href="#/">Luke Powell <span>Daily Devotions</span></a>
-  <nav aria-label="Main">
-    <a href="#/" data-nav="today">Today</a>
+  <a class="brand" href="#/">Luke Powell <span>Ministries</span></a>
+  <nav aria-label="Devotions" id="devNav" hidden>
+    <a href="#/devotions" data-nav="today">Today</a>
     <a href="#/browse" data-nav="browse">Search</a>
   </nav>
 </header>
 
-<main id="main" tabindex="-1"><p class="notice">Loading devotions…</p></main>
+<nav class="tabbar" aria-label="Main">
+  <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9.500h5v-6h3.600v6h5V11h2.700z"/></svg>Home</a>
+  <a href="#/devotions" data-tab="devotions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.500C6 3.600 9 4 11.200 5.500v14C9 18 6 17.600 3 18.500zM21 4.500C18 3.600 15 4 12.800 5.500v14c2.200-1.500 5.200-1.900 8.200-1z"/></svg>Devotions</a>
+  <a href="#/music" data-tab="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.500 20 2.500v13.700a3.300 2.800 0 1 1-2-2.560V7.300L11 8.600v9.600a3.300 2.800 0 1 1-2-2.560z"/></svg>Music</a>
+  <a href="#/sermons" data-tab="sermons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.500 3.500 0 0 0-3.500 3.500v6a3.500 3.500 0 0 0 7 0v-6A3.500 3.500 0 0 0 12 2zM5 11v.500a7 7 0 0 0 6 6.900V20H8v2h8v-2h-3v-1.600a7 7 0 0 0 6-6.900V11h-2v.500a5 5 0 0 1-10 0V11z"/></svg>Sermons</a>
+  <a href="#/bible" data-tab="bible"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6.500 2H20v15H6.500a1.500 1.500 0 0 0 0 3H20v2H6.500A3.500 3.500 0 0 1 3 18.500v-13A3.500 3.500 0 0 1 6.500 2zM11 4.800v2.700H8.500v2H11V15h2V9.500h2.500v-2H13V4.800z"/></svg>Bible</a>
+</nav>
+
+<main id="main" tabindex="-1"><p class="notice">Loading…</p></main>
 
 <footer class="foot">
   <a href="#/notifications">Morning notification</a>

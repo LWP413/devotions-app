@@ -61,8 +61,10 @@ $Sections = @(
 # ---------------------------------------------
 
 $Key = [string]$env:YOUTUBE_API_KEY
-$keyFile = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'youtube-key.txt'
-if (-not $Key -and (Test-Path $keyFile)) { $Key = [IO.File]::ReadAllText($keyFile) }
+# Windows hides file endings, so the file often ends up as youtube-key.txt.txt.
+$docs = [Environment]::GetFolderPath('MyDocuments')
+$keyFile = if ($docs) { 'youtube-key.txt', 'youtube-key.txt.txt' | ForEach-Object { Join-Path $docs $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+if (-not $Key -and $keyFile) { $Key = [IO.File]::ReadAllText($keyFile) }
 $Key = $Key.Trim()
 
 $ImageFile = '\.(jpe?g|png|webp|gif)(\?|$)'

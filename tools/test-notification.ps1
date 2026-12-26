@@ -9,7 +9,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 $root = Split-Path $PSScriptRoot -Parent
 $appId = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'app/config.js')), "oneSignalAppId:\s*'([^']*)'").Groups[1].Value
-$segment = if ($env:ONESIGNAL_SEGMENT) { $env:ONESIGNAL_SEGMENT } else { 'Total Subscriptions' }
+$segment = if ($env:ONESIGNAL_SEGMENT) { $env:ONESIGNAL_SEGMENT } else { 'Total Users' }
 if (-not $env:ONESIGNAL_API_KEY) { Write-Host '::error::The ONESIGNAL_API_KEY secret is missing in GitHub.'; exit 1 }
 $headers = @{ Authorization = "Key $($env:ONESIGNAL_API_KEY.Trim())" }
 

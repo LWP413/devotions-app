@@ -14,7 +14,7 @@ $ProgressPreference = 'SilentlyContinue'
 $SiteUrl = 'https://devotions.lukepowellministries.com'
 $NotifyTime = '06:00'       # South African time
 $UtcOffset = 2              # South Africa is UTC+2 all year
-$Audience = if ($env:ONESIGNAL_SEGMENT) { $env:ONESIGNAL_SEGMENT } else { 'Total Subscriptions' }
+$Audience = if ($env:ONESIGNAL_SEGMENT) { $env:ONESIGNAL_SEGMENT } else { 'Total Users' }
 $MaxAgeHours = 18           # never announce anything older than this
 # ------------------
 

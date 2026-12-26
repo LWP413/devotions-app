@@ -27,6 +27,6 @@ If a run is late, the next one catches up. Each devotion is announced once. On S
 2. **Domain:** a CNAME record named `devotions` pointing to `<github-username>.github.io`. Once GitHub has checked it, turn on *Enforce HTTPS*.
 3. **OneSignal:** a Web app using *Custom Code*, with the site URL `https://devotions.lukepowellministries.com`. Put its App ID in `app/config.js`.
 4. **Secret:** in GitHub, Settings > Secrets and variables > Actions, add `ONESIGNAL_API_KEY`. Never put this key in a file.
-5. If the OneSignal segment that contains everyone isn't called *Total Subscriptions*, add a variable named `ONESIGNAL_SEGMENT` with its name on the same GitHub page.
+5. If the OneSignal segment that contains everyone isn't called *Total Users*, add a variable named `ONESIGNAL_SEGMENT` with its name on the same GitHub page.
 
 Notification sign-ups belong to the web address, so changing the address later means everyone has to sign up again.

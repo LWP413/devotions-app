@@ -18,7 +18,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 # ---- settings ----
 $SiteUrl = 'https://app.lukepowellministries.com'
-$NotifyTime = '06:00'       # South African time
+$NotifyTime = '05:30'       # South African time
 $QuietFrom = '20:00'        # sermons and music found after this wait until the next morning
 $UtcOffset = 2              # South Africa is UTC+2 all year
 $DailyHours = 18            # never announce a devotion or Bible reading older than this

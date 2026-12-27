@@ -1,0 +1,38 @@
+# Starts "Update app and notify" on time. The times are at the top of tools/clock.sh.
+name: Clock
+
+on:
+  schedule:
+    # In UTC. The night before each morning's checks, then Sunday morning before the sermon.
+    # Only one of these has to start: it waits for the right time, and the others stop at once.
+    - cron: '17,47 19-23 * * *'
+    - cron: '17,47 0-3 * * *'
+    - cron: '17,47 4-12 * * 0'
+  push:
+    branches: [main]
+    paths: [.github/workflows/clock.yml, tools/clock.sh]
+  workflow_dispatch:
+    inputs:
+      after:
+        description: Leave this empty
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - run: bash tools/clock.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          AFTER: ${{ inputs.after }}
+          CHECK_NOW: ${{ github.event_name == 'push' }}   # proves it works after a change

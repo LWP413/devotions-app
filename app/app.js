@@ -118,16 +118,16 @@ function homeScreen() {
   main.innerHTML = `${leadHtml(all[0])}
     <div class="wrap">
       ${notifyCard()}
+      ${latestMusic().length ? `<section class="section"><header><h2>Music</h2><a href="#/music">All music</a></header>
+        <ul class="list">${latestMusic().map(([s, m, label]) => musicItem(s, m, label)).join('')}</ul></section>` : ''}
+      ${sermons ? `<section class="section"><header><h2>Sermons</h2><a href="#/sermons">All sermons</a></header>
+        <ul class="list">${musicItem(sermons, sermons.items[0], 'Latest sermon')}</ul></section>` : ''}
       ${latest ? `<section class="section"><header><h2>Bible in 2 Years</h2><a href="#/bible">All weeks</a></header>
         <ul class="list">
           ${readingItem(latest, `Latest reading, ${fmt(latest.date, { weekday: 'long', day: 'numeric', month: 'long' })}`)}
           ${place && place !== latest ? readingItem(place, 'Your place') : ''}
           ${place ? '' : readingItem(bible.readings[0], 'New to this? Start at Week 1', '/start')}
         </ul></section>` : ''}
-      ${latestMusic().length ? `<section class="section"><header><h2>Music</h2><a href="#/music">All music</a></header>
-        <ul class="list">${latestMusic().map(([s, m, label]) => musicItem(s, m, label)).join('')}</ul></section>` : ''}
-      ${sermons ? `<section class="section"><header><h2>Sermons</h2><a href="#/sermons">All sermons</a></header>
-        <ul class="list">${musicItem(sermons, sermons.items[0], 'Latest sermon')}</ul></section>` : ''}
     </div>`;
   return 'Home';
 }

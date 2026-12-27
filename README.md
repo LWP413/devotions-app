@@ -5,8 +5,10 @@ An app for the daily devotions and the Bible in 2 Years readings on lukepowellmi
 ## How it works each weekday
 
 1. The blog post goes live at 05:00 (South African time), as it always has.
-2. Soon after, GitHub runs `.github/workflows/daily.yml`, which fetches the new devotion, Bible in 2 Years reading, music and sermons, and publishes the app.
-3. OneSignal delivers the notification at 06:00.
+2. At 05:05 `.github/workflows/clock.yml` starts `.github/workflows/daily.yml`, which fetches the new devotion, Bible in 2 Years reading, music and sermons, and publishes the app.
+3. OneSignal delivers the notification at 05:30.
+
+On Sundays it also looks for the sermon every half hour from 11:00 to 15:00, and sends that notification as soon as it finds it. GitHub's own timer can be hours late, so the clock starts early and waits. Its times are at the top of `tools/clock.sh`.
 
 If a run is late, the next one catches up. Each item is announced once, and only to the people who ticked that topic in the app. Someone who never chose gets the devotions only. New albums and books are announced by adding them to `tools/releases.json`. On Saturdays the weekly Bible summary is fetched. On Sundays all the blogs are re-read, so edits and deletions in older posts are picked up too.
 
@@ -31,6 +33,7 @@ If a run is late, the next one catches up. Each item is announced once, and only
 | `tools/blog.ps1` | The part all the imports share |
 | `app/data/topics/index.json` | What people can be notified about. Read the note in it before changing anything. |
 | `tools/notify.ps1` | Sends the notifications. The time and web address are at the top. |
+| `tools/clock.sh` | Waits for the right time, then starts the update |
 | `tools/releases.json` | New albums and books to announce |
 | `state/` | What has been announced, so nothing is sent twice |
 | `tools/serve.ps1` | Shows the app on this computer at http://localhost:8123 |

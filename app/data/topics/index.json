@@ -3,7 +3,7 @@
   "topics": [
     { "id": "devotions", "tag": "t1", "bit": 1, "name": "Daily devotions", "when": "Monday to Friday mornings" },
     { "id": "bible", "tag": "t1", "bit": 2, "name": "Bible in 2 Years", "when": "Monday to Saturday mornings" },
-    { "id": "sermons", "tag": "t1", "bit": 4, "name": "Sermons", "when": "Most Sundays, in the afternoon", "heading": "New sermon" },
+    { "id": "sermons", "tag": "t1", "bit": 4, "name": "Sermons", "when": "Most Sundays, from about 11:00", "heading": "New sermon" },
     { "id": "encounter", "tag": "t2", "bit": 1, "name": "In His Presence", "when": "Most Sunday mornings" },
     { "id": "hymns", "tag": "t2", "bit": 2, "name": "Friday Classic Hymns", "when": "Friday mornings, when there's a new one" },
     { "id": "canaan", "tag": "t2", "bit": 4, "name": "Canaan Melodies", "when": "Friday mornings, when there's a new one" },

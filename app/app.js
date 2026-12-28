@@ -238,10 +238,11 @@ function notHereYet(id) {
   return 'Loading';
 }
 
+// No autoplay: YouTube only counts a view when its own play button is pressed.
 const showVideo = (d, list) => {
   audio.pause();
   const what = list ? `videoseries?list=${enc(list)}&` : `${enc(d.video)}?`;
-  $('stage').innerHTML = `<iframe class="media" title="Video: ${esc(d.title)}" src="https://www.youtube.com/embed/${what}autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('stage').innerHTML = `<iframe class="media" title="Video: ${esc(d.title)}" src="https://www.youtube.com/embed/${what}rel=0&playsinline=1" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 };
 
 function devotionScreen(id, mode) {

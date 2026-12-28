@@ -12,6 +12,7 @@ let bible = { image: '', readings: [] };   // Bible in 2 Years, in reading order
 let music = [];               // the sections of the Music page, each with its items, newest first
 let books = [];                // kept by hand in data/books/index.json
 let topics = [];               // what people can be notified about
+let podcast = {};              // devotion id -> its podcast episode
 let sermons = null;           // built like a music section; its groups are the sermon series
 
 /* ---------- helpers ---------- */
@@ -32,6 +33,7 @@ const ICON = {
   read: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5C6 3.6 9 4 11.2 5.5v14C9 18 6 17.600 3 18.500zM21 4.500C18 3.600 15 4 12.800 5.500v14c2.200-1.500 5.200-1.900 8.200-1z"/></svg>',
   watch: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm7 3.500v7l6-3.500z" fill-rule="evenodd"/></svg>',
   listen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg>',
+  spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M6.4 9.300c3.700-1.100 7.900-.7 11.200 1.200M7 12.500c3.100-.9 6.500-.5 9.200 1.100M7.600 15.500c2.500-.7 5.100-.4 7.300.9" fill="none" stroke="var(--black)" stroke-width="1.600" stroke-linecap="round"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'
 };
@@ -260,6 +262,7 @@ function devotionScreen(id, mode) {
         <div class="actions">
           ${d.video ? `<button type="button" class="btn main" id="watch">${ICON.watch}Watch</button>` : ''}
           ${d.audio ? `<button type="button" class="btn${d.video ? '' : ' main'}" data-listen="${d.id}">${ICON.listen}Listen</button>` : ''}
+          ${d.spotify ? `<a class="btn" href="https://open.spotify.com/episode/${enc(d.spotify)}" target="_blank" rel="noopener" aria-label="Open in Spotify">${ICON.spotify}Spotify</a>` : ''}
         </div>
       </div>
     </div></section>
@@ -581,17 +584,18 @@ function supportScreen() {
 
 /* ---------- audio player: keeps playing while people move around the app ---------- */
 const audio = $('audio');
-let current = null, seeking = false;
+let current = null, seeking = false, triedSpare = false;
 const clock = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
 const failed = () => { $('playerError').textContent = "The audio couldn't play. Check your connection and try again."; $('playerError').hidden = false; };
-const start = () => audio.play().catch(e => { if (e.name !== 'AbortError') failed(); });
+// A file that won't load is dealt with in audio.onerror.
+const start = () => audio.play().catch(e => { if (e.name !== 'AbortError' && e.name !== 'NotSupportedError') failed(); });
 
 function listen(d) {
   const iframe = main.querySelector('iframe');
   if (iframe) iframe.closest('#stage').innerHTML = d.image ? `<img class="media" src="${img(d, 1000)}" alt="">` : '';
   $('playerError').hidden = true;
   if (current?.id !== d.id) {
-    current = d;
+    current = d; triedSpare = false;
     audio.src = d.audio;
     $('playerTitle').textContent = d.title;
     $('playerTitle').href = `#/d/${d.id}`;
@@ -612,7 +616,10 @@ const paint = () => {
   $('toggle').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
 };
 audio.onplay = audio.onpause = audio.onended = paint;
-audio.onerror = () => { if (current) failed(); };
+audio.onerror = () => {
+  if (!current) return;
+  if (current.spare && !triedSpare) { triedSpare = true; audio.src = current.spare; start(); } else failed();
+};
 audio.onloadedmetadata = () => { $('seek').max = Math.floor(audio.duration); $('total').textContent = clock(audio.duration); };
 audio.ontimeupdate = () => { if (!seeking) { $('seek').value = audio.currentTime; $('now').textContent = clock(audio.currentTime); } };
 $('seek').oninput = e => { seeking = true; $('now').textContent = clock(+e.target.value); };
@@ -627,6 +634,7 @@ $('closePlayer').onclick = () => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-listen]');
   if (b) listen(byId.get(b.dataset.listen));
+  if (e.target.closest('a[href^="https://open.spotify.com"]')) audio.pause();
 });
 
 /* ---------- moving between screens ---------- */
@@ -686,7 +694,7 @@ let loadedAt = 0;
 async function load() {
   // If one of the other lists can't load, the devotions still open.
   const extra = name => fetch(`data/${name}/index.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
-  const readings = extra('bible'), songs = extra('music'), preached = extra('sermons'), shelf = extra('books'), choices = extra('topics');
+  const readings = extra('bible'), songs = extra('music'), preached = extra('sermons'), shelf = extra('books'), choices = extra('topics'), episodes = extra('podcast');
   const r = await fetch('data/index.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   all = (await r.json()).devotions;
@@ -695,12 +703,15 @@ async function load() {
   sermons = await preached || sermons;
   books = (await shelf)?.books || books;
   topics = (await choices)?.topics || topics;
+  podcast = (await episodes)?.episodes || podcast;
   for (const s of [...music, sermons].filter(Boolean)) for (const m of s.items) m._text = ' ' + normal([m.title, m.excerpt, m.number, ...m.groups].join(' '));
   loadedAt = Date.now();
   byId.clear(); bySeries.clear(); byTheme.clear();
   const push = (map, k, d) => map.has(k) ? map.get(k).push(d) : map.set(k, [d]);
   for (const d of all) {
     byId.set(d.id, d);
+    const e = podcast[d.id];   // the podcast first; the website's own recording is the spare
+    if (e) { d.spare = d.audio; d.audio = e.audio; d.spotify = e.spotify; }
     d.series.forEach(s => push(bySeries, s, d));
     d.themes.forEach(t => push(byTheme, t, d));
     d._title = ' ' + normal(d.title);

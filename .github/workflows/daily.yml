@@ -52,7 +52,7 @@ jobs:
           FULL: ${{ github.event.schedule == '43 14 * * 0' || inputs.full }}
         run: |
           if ($env:FULL -eq 'true') { ./tools/import-devotions.ps1 -Full } else { ./tools/import-devotions.ps1 }
-      # If any of the next three steps fails, the devotion must still go out on time, so carry on.
+      # If any of the next four steps fails, the devotion must still go out on time, so carry on.
       - name: Fetch Bible in 2 Years
         continue-on-error: true
         timeout-minutes: 5
@@ -61,6 +61,11 @@ jobs:
           FULL: ${{ github.event.schedule == '43 14 * * 0' || inputs.full }}
         run: |
           if ($env:FULL -eq 'true') { ./tools/import-bible.ps1 -Full } else { ./tools/import-bible.ps1 }
+      - name: Match the podcast
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: powershell
+        run: ./tools/import-podcast.ps1
       - name: Fetch music
         timeout-minutes: 8
         continue-on-error: true

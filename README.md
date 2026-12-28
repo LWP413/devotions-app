@@ -26,6 +26,7 @@ If a run is late, the next one catches up. Each item is announced once, and only
 | `supportScreen` in `app/app.js` | The Support page. Bank details stay on the website, so there is only one copy to keep right. |
 | `tools/import-devotions.ps1` | Fetches devotions. Patreon teasers are left out. |
 | `tools/import-bible.ps1` | Fetches Bible in 2 Years. The week comes from each post's title, for example "Week 10 Wednesday". |
+| `tools/import-podcast.ps1` | Matches each devotion to its podcast episode, for the Listen and Spotify buttons. Matches made by hand are at the top. |
 | `tools/import-music.ps1` | Fetches the music blogs, the solo albums page and the YouTube playlists. The list of sections is at the top. |
 | `tools/import-sermons.ps1` | Fetches Luke's sermons from the church's YouTube channel. The rules for which videos count as his are at the top. |
 | `tools/youtube.ps1` | The YouTube part that the music and sermon imports share |

@@ -52,7 +52,7 @@ function Get-Filters([string[]]$Ids) {
 # Sends one notification, or shows it in a dry run. Returns nothing, and throws if it fails.
 function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text, [string]$Link, [string]$Image, [string[]]$For, [bool]$Quiet) {
   # The same item always gets the same key, so OneSignal ignores an accidental second send.
-  $hash = [Security.Cryptography.MD5]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($Id))
+  $hash = [Security.Cryptography.MD5]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("2:$Id"))   # to send something again, change the 2 and clear it from state/
   $hash[7] = ($hash[7] -band 0x0F) -bor 0x30
   $hash[8] = ($hash[8] -band 0x3F) -bor 0x80
   if ($Text.Length -gt 170) { $Text = $Text.Substring(0, 170) -replace '\s+\S*$', '...' }

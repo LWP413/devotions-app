@@ -444,6 +444,10 @@ const groupItems = (s, g) => {
   return g.inOrder ? l.reverse() : l;
 };
 
+// The same line as on the website's Friday Classic Hymns page.
+const albumLink = (url, name) => `<a href="${url}" target="_blank" rel="noopener">${name}</a>`;
+const HYMN_ALBUMS = `<p>If you'd like to listen to the songs without the history and lyrics exposition, check out my ${albumLink('https://buymeacoffee.com/lukepowell/e/271281', 'Classic Hymns Volume 1')}, ${albumLink('https://buymeacoffee.com/lukepowell/e/427235', 'Classic Hymns Volume 2')} and ${albumLink('https://youtu.be/xL_rOUwKqaQ', 'Classic Hymns Volume 3')} albums.</p>`;
+
 function musicSectionScreen(id, groupName, query) {
   const s = sectionById(id), g = groupName && s?.groups.find(x => x.name === groupName);
   if (!s || (groupName && !g)) return missing();
@@ -454,6 +458,7 @@ function musicSectionScreen(id, groupName, query) {
     ${s === sermons ? `<h1>${esc(s.name)}</h1>` : `<a href="#/music">All music</a>
     <h1 style="margin-top:.5rem">${esc(s.name)}</h1>`}
     <p>${esc(s.about)}</p>
+    ${s.id === 'hymns' ? HYMN_ALBUMS : ''}
     ${s.items.length > 12 ? `<form class="search" role="search"><input id="q" type="search" autocomplete="off" aria-label="Search ${esc(s.name)}" placeholder="Search by title or theme" value="${esc(query)}"></form>` : ''}
     ${s.groups.length ? `<ul class="chips row">${[{ name: '' }, ...s.groups].map(x => `<li><a href="${sectionUrl(s, x.name)}"${x.name === (g ? g.name : '') ? ' aria-current="page"' : ''}>${esc(x.name || 'All')}<small>${x.name ? groupItems(s, x).length : s.items.length}</small></a></li>`).join('')}</ul>` : ''}
     <p class="count" role="status" id="tally"></p>

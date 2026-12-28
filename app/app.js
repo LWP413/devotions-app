@@ -719,10 +719,28 @@ document.addEventListener('visibilitychange', async () => {
   if (newest() !== had && ['#/', '#/devotions', '#/bible', '#/music', '#/sermons'].includes(location.hash || '#/')) route();
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// A notification was tapped while the app was open: go to what it was about. The link is left
+// in a cache by push/onesignal/OneSignalSDKWorker.js, in case the phone had paused the app.
+async function openTapped() {
+  if (!('caches' in window)) return;
+  const box = await caches.open('tapped'), note = await box.match('/tapped');
+  if (!note || !await box.delete('/tapped')) return;   // only one caller gets to act on it
+  const { url, time } = await note.json();
+  if (Date.now() - time > 5 * 60000) return;
+  main.innerHTML = '<p class="notice">Opening…</p>';
+  try { await load(); } catch {}   // it may be newer than what the open app has
+  const hash = new URL(url).hash || '#/';
+  if (location.hash === hash) route(); else location.hash = hash;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt) openTapped().catch(() => {}); });
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'tapped' && loadedAt) openTapped().catch(() => {}); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 addEventListener('DOMContentLoaded', () => load().then(() => {
   paint();
   route();
   addEventListener('hashchange', route);
+  openTapped().catch(() => {});
 }).catch(() => { main.innerHTML = '<p class="notice">The app couldn\'t load. Check your connection and reopen the app.</p>'; }));

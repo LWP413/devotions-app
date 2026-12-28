@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force $PostDir | Out-Null
 if ($CacheDir) { New-Item -ItemType Directory -Force $CacheDir | Out-Null }
 
 # Same theme spelled two ways on the blog -> one theme in the app.
-$ThemeAliases = @{ 'Quite Time' = 'Quiet Time' }
+$ThemeAliases = @{ 'Quite Time' = 'Quiet Time'; 'Missions' = 'Mission' }
 
 function ConvertTo-Devotion($p) {
   $body = [string]$p.body

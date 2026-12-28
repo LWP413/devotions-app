@@ -57,6 +57,8 @@ function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text
   $hash[8] = ($hash[8] -band 0x3F) -bor 0x80
   if ($Text.Length -gt 170) { $Text = $Text.Substring(0, 170) -replace '\s+\S*$', '...' }
 
+  $key = New-Object Guid (, [byte[]]$hash)
+
   $message = [ordered]@{
     app_id          = $appId
     target_channel  = 'push'
@@ -67,7 +69,9 @@ function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text
     url             = "$SiteUrl/$Link"
     chrome_web_icon = "$SiteUrl/icons/icon-192.png"
     ttl             = 64800
-    idempotency_key = (New-Object Guid (, [byte[]]$hash)).ToString()
+    idempotency_key = $key.ToString()
+    # Without a topic of its own, each notification replaces the one before it on the phone.
+    web_push_topic  = $key.ToString("N")
   }
   if ($Image) { $message.chrome_web_image = if ($Image -match 'squarespace') { "$Image`?format=1000w" } else { $Image } }
 

@@ -69,6 +69,7 @@ function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text
     url             = "$SiteUrl/$Link"
     chrome_web_icon = "$SiteUrl/icons/icon-192.png"
     ttl             = 64800
+    priority        = 10    # high: Android holds normal ones back while the phone is asleep
     idempotency_key = $key.ToString()
     # Without a topic of its own, each notification replaces the one before it on the phone.
     web_push_topic  = $key.ToString("N")

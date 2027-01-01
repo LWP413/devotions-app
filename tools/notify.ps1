@@ -2,8 +2,8 @@
 #
 # Runs after the new items are online, so tapping a notification always finds them. Each
 # notification goes only to people who ticked that topic in the app: app\data\topics\index.json.
-# If the job runs before $NotifyTime, OneSignal holds the notification until then. The devotion goes
-# first and the rest follow $GapMinutes apart: when two arrived at once, phones often showed only one.
+# OneSignal holds each one until its time below, and sends it straight away if that has passed. No two go
+# out within $GapMinutes of each other: when two arrived at once, phones often showed only one.
 #
 #   notify.ps1 -DryRun                              shows what would be sent, and sends nothing
 #   notify.ps1 -DryRun -Now '2026-12-25T14:43+02:00'   the same, as if it were that moment
@@ -19,8 +19,10 @@ $ProgressPreference = 'SilentlyContinue'
 
 # ---- settings ----
 $SiteUrl = 'https://app.lukepowellministries.com'
-$NotifyTime = '05:30'       # South African time
-$GapMinutes = 10            # never send two notifications closer together than this
+$DevotionTime = '05:15'     # South African times
+$BibleTime = '05:25'
+$OtherTime = '05:30'        # songs, music, sermons, albums and books
+$GapMinutes = 5             # never send two notifications closer together than this
 $QuietFrom = '20:00'        # sermons and music found after this wait until the next morning
 $UtcOffset = 2              # South Africa is UTC+2 all year
 $DailyHours = 18            # never announce a devotion or Bible reading older than this
@@ -31,7 +33,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $stateDir = Join-Path $root 'state'
 $stateFile = Join-Path $stateDir 'last-notified.txt'    # the last devotion
 $doneFile = Join-Path $stateDir 'announced.txt'         # everything else, one per line
-$timeFile = Join-Path $stateDir 'last-time.txt'         # when the latest one goes out
+$timesFile = Join-Path $stateDir 'times.txt'            # when the latest ones go out, one per line
 $appId = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'app/config.js')), "oneSignalAppId:\s*'([^']*)'").Groups[1].Value
 $clock = if ($DryRun -and $Now) { [DateTimeOffset]::Parse($Now, [Globalization.CultureInfo]::InvariantCulture) } else { [DateTimeOffset]::UtcNow }
 
@@ -52,16 +54,22 @@ function Get-Filters([string[]]$Ids) {
   foreach ($f in $any) { if (-not $first) { @{ operator = 'OR' } }; $f; $first = $false }
 }
 
-# Remembers when the latest notification goes out, also for the next run.
-$lastTime = if (Test-Path $timeFile) { [DateTimeOffset]::Parse([IO.File]::ReadAllText($timeFile).Trim(), [Globalization.CultureInfo]::InvariantCulture) }
-function Set-LastTime([DateTimeOffset]$Time) {
-  if ($script:lastTime -and $Time -le $script:lastTime) { return }
-  $script:lastTime = $Time
-  if (-not $DryRun) { [IO.File]::WriteAllText($timeFile, $Time.ToString('yyyy-MM-ddTHH:mm:sszzz')) }
+# Remembers when the latest notifications go out, also for the next run.
+$times = @(if (Test-Path $timesFile) { [IO.File]::ReadAllLines($timesFile) | Where-Object { $_ } | ForEach-Object { [DateTimeOffset]::Parse($_, [Globalization.CultureInfo]::InvariantCulture) } })
+function Add-Time([DateTimeOffset]$Time) {
+  $script:times = @($script:times | Where-Object { $_ -gt $clock.AddHours(-1) }) + $Time
+  if (-not $DryRun) { [IO.File]::WriteAllLines($timesFile, [string[]]@($script:times | ForEach-Object { $_.ToString('yyyy-MM-ddTHH:mm:sszzz') })) }
+}
+# The first moment from $Time on that isn't too close to another notification.
+function Get-FreeTime([DateTimeOffset]$Time) {
+  foreach ($t in $script:times | Sort-Object) {
+    if ([Math]::Abs(($Time - $t).TotalMinutes) -lt $GapMinutes) { $Time = $t.AddMinutes($GapMinutes) }
+  }
+  $Time
 }
 
 # Sends one notification, or shows it in a dry run. Returns nothing, and throws if it fails.
-function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text, [string]$Link, [string]$Image, [string[]]$For, [bool]$Quiet) {
+function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text, [string]$Link, [string]$Image, [string[]]$For, [string]$At, [bool]$Quiet) {
   # The same item always gets the same key, so OneSignal ignores an accidental second send.
   $hash = [Security.Cryptography.MD5]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("2:$Id"))   # to send something again, change the 2 and clear it from state/
   $hash[7] = ($hash[7] -band 0x0F) -bor 0x30
@@ -88,21 +96,19 @@ function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text
   if ($Image) { $message.chrome_web_image = if ($Image -match 'squarespace') { "$Image`?format=1000w" } else { $Image } }
 
   $local = $clock.ToOffset([TimeSpan]::FromHours($UtcOffset))
-  $sendAt = New-Object DateTimeOffset ($local.Date + [TimeSpan]::Parse($NotifyTime)), $local.Offset
+  $sendAt = New-Object DateTimeOffset ($local.Date + [TimeSpan]::Parse($At)), $local.Offset
   if ($Quiet -and $local.TimeOfDay -ge [TimeSpan]::Parse($QuietFrom)) { $sendAt = $sendAt.AddDays(1) }
-  # Everything but the devotion waits its turn, behind the devotion and whatever was sent last.
-  if ($Quiet) { $sendAt = $sendAt.AddMinutes($GapMinutes) }
   if ($sendAt -lt $clock) { $sendAt = $clock.ToOffset($local.Offset) }
-  if ($Quiet -and $script:lastTime -and $sendAt -lt $script:lastTime.AddMinutes($GapMinutes)) { $sendAt = $script:lastTime.AddMinutes($GapMinutes) }
+  $sendAt = Get-FreeTime $sendAt
   if ($sendAt -gt $clock.AddMinutes(1)) { $message.send_after = $sendAt.ToString('yyyy-MM-ddTHH:mm:sszzz') }
 
   $json = ConvertTo-Json $message -Depth 5
-  if ($DryRun) { Write-Host $json; Set-LastTime $sendAt; return }
+  if ($DryRun) { Write-Host $json; Add-Time $sendAt; return }
   if (-not $env:ONESIGNAL_API_KEY) { throw 'The ONESIGNAL_API_KEY secret is missing in GitHub.' }
   $reply = Invoke-RestMethod 'https://api.onesignal.com/notifications' -Method Post -TimeoutSec 60 `
     -Headers @{ Authorization = "Key $($env:ONESIGNAL_API_KEY.Trim())" } `
     -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
-  if ($reply.id) { Set-LastTime $sendAt; Write-Host "Accepted: $Name $(if ($message.send_after) { "(for $($message.send_after))" })"; return }
+  if ($reply.id) { Add-Time $sendAt; Write-Host "Accepted: $Name $(if ($message.send_after) { "(for $($message.send_after))" })"; return }
   $why = ConvertTo-Json $reply.errors -Compress
   if ($why -notmatch 'not subscribed') { throw "OneSignal did not send '$Name': $why" }
   Write-Host "Nobody has chosen this yet, so it wasn't sent: $Name"
@@ -119,7 +125,7 @@ try {
   elseif ((Get-Age $d) -gt $DailyHours) { "No new devotion. Newest is $($d.title), $($d.date)" }
   else {
     $text = if ($d.excerpt) { $d.excerpt } else { 'Your new devotion is ready to read, watch or listen to.' }
-    Send-Notice $d.id "Devotion: $($d.title)" $d.title $text "#/d/$($d.id)" $d.image 'devotions' $false
+    Send-Notice $d.id "Devotion: $($d.title)" $d.title $text "#/d/$($d.id)" $d.image 'devotions' $DevotionTime $false
     if (-not $DryRun) { [IO.File]::WriteAllText($stateFile, $d.id) }
   }
 } catch { $problems += "Devotion: $($_.Exception.Message)" }
@@ -160,12 +166,12 @@ try {
 } catch { $problems += "Releases: $($_.Exception.Message)" }
 
 $done = @(if (Test-Path $doneFile) { [IO.File]::ReadAllLines($doneFile) })
-foreach ($g in $new | Group-Object { $_.key }) {
+foreach ($g in $new | Group-Object { $_.key } | Sort-Object { $_.Group[0].topic -ne 'bible' }) {   # the reading first
   if ($done -contains $g.Name) { "Already sent: $($g.Group[0].heading)"; continue }
   $n = $g.Group[0]
   try {
     $text = if ($n.text) { $n.text } else { 'Tap to watch.' }
-    Send-Notice $g.Name $n.heading $n.heading $text $n.link $n.image @($g.Group | ForEach-Object { $_.topic }) $true
+    Send-Notice $g.Name $n.heading $n.heading $text $n.link $n.image @($g.Group | ForEach-Object { $_.topic }) $(if ($n.topic -eq 'bible') { $BibleTime } else { $OtherTime }) $true
     if (-not $DryRun) { [IO.File]::AppendAllText($doneFile, "$($g.Name)`n") }
   } catch { $problems += "$($n.heading): $($_.Exception.Message)" }
 }

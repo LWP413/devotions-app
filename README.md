@@ -6,7 +6,7 @@ An app for the daily devotions and the Bible in 2 Years readings on lukepowellmi
 
 1. The blog post goes live at 05:00 (South African time), as it always has.
 2. At 05:05 `.github/workflows/clock.yml` starts `.github/workflows/daily.yml`, which fetches the new devotion, Bible in 2 Years reading, music and sermons, and publishes the app.
-3. OneSignal delivers the devotion at 05:30. Anything else follows 10 minutes apart, so two never arrive together.
+3. OneSignal delivers the devotion at 05:15, the reading at 05:25 and any new music at 05:30. No two arrive together, because phones often showed only one of them. The times are at the top of `tools/notify.ps1`.
 
 On Sundays it also looks for the sermon every half hour from 11:00 to 15:00, and sends that notification as soon as it finds it. GitHub's own timer can be hours late, so the clock starts early and waits. Its times are at the top of `tools/clock.sh`.
 

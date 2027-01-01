@@ -2,7 +2,8 @@
 #
 # Runs after the new items are online, so tapping a notification always finds them. Each
 # notification goes only to people who ticked that topic in the app: app\data\topics\index.json.
-# If the job runs before $NotifyTime, OneSignal holds the notification until then.
+# If the job runs before $NotifyTime, OneSignal holds the notification until then. The devotion goes
+# first and the rest follow $GapMinutes apart: when two arrived at once, phones often showed only one.
 #
 #   notify.ps1 -DryRun                              shows what would be sent, and sends nothing
 #   notify.ps1 -DryRun -Now '2026-12-25T14:43+02:00'   the same, as if it were that moment
@@ -19,6 +20,7 @@ $ProgressPreference = 'SilentlyContinue'
 # ---- settings ----
 $SiteUrl = 'https://app.lukepowellministries.com'
 $NotifyTime = '05:30'       # South African time
+$GapMinutes = 10            # never send two notifications closer together than this
 $QuietFrom = '20:00'        # sermons and music found after this wait until the next morning
 $UtcOffset = 2              # South Africa is UTC+2 all year
 $DailyHours = 18            # never announce a devotion or Bible reading older than this
@@ -29,6 +31,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $stateDir = Join-Path $root 'state'
 $stateFile = Join-Path $stateDir 'last-notified.txt'    # the last devotion
 $doneFile = Join-Path $stateDir 'announced.txt'         # everything else, one per line
+$timeFile = Join-Path $stateDir 'last-time.txt'         # when the latest one goes out
 $appId = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'app/config.js')), "oneSignalAppId:\s*'([^']*)'").Groups[1].Value
 $clock = if ($DryRun -and $Now) { [DateTimeOffset]::Parse($Now, [Globalization.CultureInfo]::InvariantCulture) } else { [DateTimeOffset]::UtcNow }
 
@@ -47,6 +50,14 @@ function Get-Filters([string[]]$Ids) {
   if ($Ids -contains 'devotions') { $any += @{ field = 'tag'; key = 't1'; relation = 'not_exists' } }
   $first = $true
   foreach ($f in $any) { if (-not $first) { @{ operator = 'OR' } }; $f; $first = $false }
+}
+
+# Remembers when the latest notification goes out, also for the next run.
+$lastTime = if (Test-Path $timeFile) { [DateTimeOffset]::Parse([IO.File]::ReadAllText($timeFile).Trim(), [Globalization.CultureInfo]::InvariantCulture) }
+function Set-LastTime([DateTimeOffset]$Time) {
+  if ($script:lastTime -and $Time -le $script:lastTime) { return }
+  $script:lastTime = $Time
+  if (-not $DryRun) { [IO.File]::WriteAllText($timeFile, $Time.ToString('yyyy-MM-ddTHH:mm:sszzz')) }
 }
 
 # Sends one notification, or shows it in a dry run. Returns nothing, and throws if it fails.
@@ -79,15 +90,19 @@ function Send-Notice([string]$Id, [string]$Name, [string]$Heading, [string]$Text
   $local = $clock.ToOffset([TimeSpan]::FromHours($UtcOffset))
   $sendAt = New-Object DateTimeOffset ($local.Date + [TimeSpan]::Parse($NotifyTime)), $local.Offset
   if ($Quiet -and $local.TimeOfDay -ge [TimeSpan]::Parse($QuietFrom)) { $sendAt = $sendAt.AddDays(1) }
+  # Everything but the devotion waits its turn, behind the devotion and whatever was sent last.
+  if ($Quiet) { $sendAt = $sendAt.AddMinutes($GapMinutes) }
+  if ($sendAt -lt $clock) { $sendAt = $clock.ToOffset($local.Offset) }
+  if ($Quiet -and $script:lastTime -and $sendAt -lt $script:lastTime.AddMinutes($GapMinutes)) { $sendAt = $script:lastTime.AddMinutes($GapMinutes) }
   if ($sendAt -gt $clock.AddMinutes(1)) { $message.send_after = $sendAt.ToString('yyyy-MM-ddTHH:mm:sszzz') }
 
   $json = ConvertTo-Json $message -Depth 5
-  if ($DryRun) { Write-Host $json; return }
+  if ($DryRun) { Write-Host $json; Set-LastTime $sendAt; return }
   if (-not $env:ONESIGNAL_API_KEY) { throw 'The ONESIGNAL_API_KEY secret is missing in GitHub.' }
   $reply = Invoke-RestMethod 'https://api.onesignal.com/notifications' -Method Post -TimeoutSec 60 `
     -Headers @{ Authorization = "Key $($env:ONESIGNAL_API_KEY.Trim())" } `
     -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
-  if ($reply.id) { Write-Host "Accepted: $Name $(if ($message.send_after) { "(for $($message.send_after))" })"; return }
+  if ($reply.id) { Set-LastTime $sendAt; Write-Host "Accepted: $Name $(if ($message.send_after) { "(for $($message.send_after))" })"; return }
   $why = ConvertTo-Json $reply.errors -Compress
   if ($why -notmatch 'not subscribed') { throw "OneSignal did not send '$Name': $why" }
   Write-Host "Nobody has chosen this yet, so it wasn't sent: $Name"
